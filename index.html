@@ -39,6 +39,10 @@
 <link rel="stylesheet" href="decision-night.css">
 <link rel="stylesheet" href="release-notes.css">
 <script src="release-notes.js" defer></script>
+<link rel="stylesheet" href="mobile-performance-mode.css">
+<link rel="stylesheet" href="responsibility-system.css">
+<link rel="stylesheet" href="speech-builder.css">
+<link rel="stylesheet" href="live-tv-debate.css">
 </head>
 <body>
 <dialog id="releaseNotesDialog" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesDescription">
@@ -76,7 +80,7 @@
         
         <div class="start-footer">
             <span class="start-tag" data-legislature-label>Legjislatura XI</span>
-            <span class="start-tag">Loja v131</span>
+            <span class="start-tag">Loja v136</span>
         </div>
     </div>
     <div class="start-content start-auth-step" id="startAuthStep" hidden aria-labelledby="startAuthTitle">
@@ -137,12 +141,13 @@
             <div class="card-title">💾 Ruajtjet</div>
             <button class="btn-top" onclick="toggleModal('saveModal', false)">Mbyll ✕</button>
         </div>
-        <div id="saveSlotsContainer"></div>
+        <label><input id="lightPerformanceMode" type="checkbox" onchange="setPerformancePreference(this.checked)"> Pamje e lehtë · më pak efekte</label>
+<div id="saveSlotsContainer"></div>
         <button type="button" class="action-btn" onclick="downloadLocalGameBackup()">Shkarko kopje lokale JSON</button>
         <button type="button" class="action-btn" onclick="document.getElementById('localBackupFile').click()">Ngarko kopjen JSON</button>
         <input type="file" id="localBackupFile" accept=".json,application/json" hidden onchange="importLocalGameBackup(this)">
         <section class="card" aria-labelledby="pwaUpdateTitle">
-            <p id="pwaVersion">Loja v131</p>
+            <p id="pwaVersion">Loja v136</p>
             <h3 id="pwaUpdateTitle">Versioni i lojës dhe përditësimet</h3>
             <p id="pwaUpdateStatus" role="status" aria-live="polite">Përditësimet kontrollohen kur hapet loja online. Ruajtjet lokale ruhen veçmas nga cache-i.</p>
             <button type="button" class="action-btn" onclick="window.republikaPWA?.check()">Kontrollo përditësimet</button>
@@ -1250,20 +1255,28 @@
 <script src="party-political-episodes.js" defer></script>
 <script src="context-events-data.js" defer></script>
 <script src="party-context-dialogue.js" defer></script>
+<script src="concise-dialogue.js" defer></script>
 <script src="context-events.js" defer></script>
 <script src="context-events-integration.js" defer></script>
 <script src="autonomous-institutions.js" defer></script>
 <script src="local-save-storage.js" defer></script>
+<script src="responsibility-system.js" defer></script>
+<script src="mobile-performance-mode.js" defer></script>
+<script src="speeches-data.js" defer></script>
+<script src="speech-builder.js" defer></script>
+<script src="live-tv-debate-data.js" defer></script>
+<script src="live-tv-debate.js" defer></script>
 <script type="module">
     // Dynamic CDN imports keep guest play working even when Firebase cannot load.
     try {
-        const [app, auth, firestore, cloud] = await Promise.all([
+        const [app, auth, firestore, cloud, parts] = await Promise.all([
             import('https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js'),
             import('https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js'),
             import('https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js'),
-            import('./auth-cloud-save.js')
+            import('./auth-cloud-save.js'),
+            import('./cloud-parts-store.js')
         ]);
-        cloud.initAuthCloudSave({ ...app, ...auth, ...firestore }, window.republikaCloudGame);
+        cloud.initAuthCloudSave({ ...app, ...auth, ...firestore, ...parts }, window.republikaCloudGame);
     } catch (error) {
         document.getElementById('cloudSaveStatus').textContent = 'Cloud nuk është i disponueshëm. Loja dhe ruajtjet lokale vazhdojnë.';
         document.getElementById('startAuthStatus').textContent = 'Hyrja me Google nuk është e disponueshme. Mund të vazhdosh si mysafir.';

@@ -15,7 +15,7 @@ function renderVisibleWorkspace(){
         'tab-diplomacy':{base:'renderDiplomacySection','dip-institutions':'renderInternationalDiplomacy','dip-documents':'renderAgreementArchive','dip-report':'renderDiplomaticReport'},
         'tab-development':{base:'renderDevelopmentPanel'},'tab-catalog':{base:'renderGovernmentCatalog'}
     }[view.id];
-    if(view.id==='tab-government'&&!agendaExecutive(state)){renderExecutiveAccess();return;}
+    if(view.id==='tab-government'&&!agendaExecutive(state)&&!(typeof playerResponsibilities==='function'&&playerResponsibilities(state).coalition)){renderExecutiveAccess();return;}
     if(renderer)callGameRenderer(renderer[key]||renderer.base);
     if(view.id==='tab-dashboard'){callGameRenderer('renderPlayerGuidance');callGameRenderer('renderMandateExperience');callGameRenderer('renderOppositionHQ');}
     if(view.id==='tab-party'){callGameRenderer('renderOppositionHQ');if(key==='party-structure')callGameRenderer('renderMediaWarfare');}
@@ -78,11 +78,11 @@ function applyPoliticalActionGuards(root){
     });
 }
 function renderExecutiveAccess(){
-    const executive=agendaExecutive(state),gov=document.getElementById('tab-government');
-    document.body?.classList.toggle?.('is-non-executive',!executive);
+    const executive=agendaExecutive(state),partner=typeof playerResponsibilities==='function'&&playerResponsibilities(state).coalition,gov=document.getElementById('tab-government');
+    document.body?.classList.toggle?.('is-non-executive',!executive);document.body?.classList.toggle?.('is-coalition-partner',!!partner);
     ['activeEventCard','weeklyAgendaActions'].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!executive;});
     const quick=document.getElementById('quickInboxPreview')?.closest?.('.card');if(quick)quick.hidden=!executive;
-    if(gov){let gate=document.getElementById('governmentRoleGate');if(!gate&&document.createElement){gate=document.createElement('section');gate.id='governmentRoleGate';gate.className='card';gov.prepend(gate);}if(gate){gate.hidden=executive;gate.innerHTML='<h2>'+(state.governmentFormed?'Qeveria aktuale':'Në pritje të Qeverisë')+'</h2><p>'+electoralEscape(state.primeMinister)+' · '+getCoalitionSeats()+' / 120 mandate.</p><p>Menaxhimi ekzekutiv hapet vetëm pas miratimit të Qeverisë suaj në Kuvend. Ju veproni përmes partisë dhe grupit parlamentar.</p><button class="action-btn" onclick="openPostElectionTalks()">Negociatat e qeverisjes</button><button class="action-btn" onclick="switchMainTab(\'tab-party\')">Shtabi i Partisë</button>';}}
+    if(gov){let gate=document.getElementById('governmentRoleGate');if(!gate&&document.createElement){gate=document.createElement('section');gate.id='governmentRoleGate';gate.className='card';gov.prepend(gate);}if(gate){gate.hidden=executive||partner;gate.innerHTML='<h2>'+(state.governmentFormed?'Qeveria aktuale':'Në pritje të Qeverisë')+'</h2><p>'+electoralEscape(state.primeMinister)+' · '+getCoalitionSeats()+' / 120 mandate.</p><p>Menaxhimi ekzekutiv hapet vetëm pas miratimit të Qeverisë suaj në Kuvend. Ju veproni përmes partisë dhe grupit parlamentar.</p><button class="action-btn" onclick="openPostElectionTalks()">Negociatat e qeverisjes</button><button class="action-btn" onclick="switchMainTab(\'tab-party\')">Shtabi i Partisë</button>';}}
 }
 function initializeGovernmentNavigation(){
     initializeHorizontalNavigation(document.querySelector('#tab-government > .sub-nav'),'government-nav-controls','Seksionet');
