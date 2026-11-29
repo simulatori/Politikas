@@ -11,6 +11,7 @@ export function initAuthCloudSave(sdk, game, root = document) {
     const app = sdk.initializeApp(firebaseConfig);
     const auth = sdk.getAuth(app);
     const db = sdk.getFirestore(app);
+    const saveStore = sdk.createFirestoreSaveStore ? sdk.createFirestoreSaveStore(sdk, app, db) : null;
     const provider = new sdk.GoogleAuthProvider();
     const el = id => root.getElementById(id);
     const login = el('googleLoginBtn'), logout = el('googleLogoutBtn');
@@ -57,6 +58,7 @@ export function initAuthCloudSave(sdk, game, root = document) {
         if (code === 'auth/popup-blocked') return 'Lejoni dritaren e hyrjes me Google dhe provoni përsëri.';
         if (code === 'auth/unauthorized-domain') return 'Ky domain duhet autorizuar te Firebase Authentication.';
         if (code === 'permission-denied') return 'Qasja në Cloud u refuzua. Kontrolloni rregullat e Firestore ose prisni 60 sekonda pas ruajtjes së fundit.';
+        
         if (code === 'resource-exhausted') return 'Kuota e Cloud është shteruar. Vazhdoni me ruajtjet lokale.';
         if (code === 'unavailable' || code === 'auth/network-request-failed') return 'Cloud nuk është i arritshëm. Loja lokale vazhdon.';
         return 'Veprimi në Cloud dështoi. Ruajtjet lokale mbeten të disponueshme.';
@@ -106,8 +108,9 @@ export function initAuthCloudSave(sdk, game, root = document) {
             let json;
             try { json = game.exportJSON(); }
             catch (error) { message(error.message); return; }
-            const payload = game.encodeJSON ? game.encodeJSON(json) : json;
-            if (new TextEncoder().encode(payload).byteLength > MAX_BYTES) {
+            const payload = game.encodeJSONAsync ? await game.encodeJSONAsync(json) : game.encodeJSON ? game.encodeJSON(json) : json;
+            if(version!==generation||user?.uid!==uid)return false;
+            if (!saveStore && new TextEncoder().encode(payload).byteLength > MAX_BYTES) {
                 message('Loja tejkalon madhësinë e lejuar për Cloud. Përdorni ruajtjet lokale.');
                 return;
             }
@@ -119,7 +122,8 @@ export function initAuthCloudSave(sdk, game, root = document) {
             if (!speechId && cloudJSON && !window.confirm('Ruajtja ekzistuese në Cloud do të zëvendësohet. Vazhdo?')) return;
             message('Duke ruajtur në Cloud…');
             // Exactly one fixed-document write. Never call from saveGameAuto().
-            await sdk.setDoc(ref(uid), { schemaVersion: 1, gameJSON: payload, updatedAt: sdk.serverTimestamp() });
+            if(saveStore) await saveStore.write(uid,payload);
+            else await sdk.setDoc(ref(uid), { schemaVersion: 1, gameJSON: payload, updatedAt: sdk.serverTimestamp() });
             if (version !== generation) return;
             lastJSON = cloudJSON = json;
             lastWrite = Date.now();
@@ -170,13 +174,15 @@ export function initAuthCloudSave(sdk, game, root = document) {
             if (version !== generation) return;
             if (snapshot.exists()) {
                 const data = snapshot.data();
-                if (data.schemaVersion !== 1 || typeof data.gameJSON !== 'string' || new TextEncoder().encode(data.gameJSON).byteLength > MAX_BYTES) {
+                if (!saveStore && (data.schemaVersion !== 1 || typeof data.gameJSON !== 'string' || new TextEncoder().encode(data.gameJSON).byteLength > MAX_BYTES)) {
                     throw new Error('Invalid cloud save');
                 }
-                cloudJSON = lastJSON = game.decodeJSON ? game.decodeJSON(data.gameJSON) : data.gameJSON;
+                const stored=saveStore?await saveStore.read(uid,data):{payload:data.gameJSON};
+                if(version!==generation)return;
+                cloudJSON = lastJSON = game.decodeJSON ? game.decodeJSON(stored.payload) : stored.payload;
                 JSON.parse(cloudJSON); // Reject corrupt payloads before offering Load.
                 lastWrite = data.updatedAt?.toMillis?.() || 0;
-                message('U gjet një lojë në Cloud. Zgjidhni “Ngarko nga Cloud” ose vazhdoni lokalisht.');
+                message((stored.recovered?'U rikuperua kopja e mëparshme e verifikuar. ':'')+'U gjet një lojë në Cloud. Zgjidhni “Ngarko nga Cloud” ose vazhdoni lokalisht.');
             } else message('Nuk ka ruajtje në Cloud. Loja vazhdon lokalisht.');
             checked = true;
         } catch (error) {

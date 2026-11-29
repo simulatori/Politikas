@@ -24,7 +24,7 @@ conferenceSources=function(st){
  return additions.concat(original.filter(s=>!additions.some(a=>a.ref===s.ref&&['LAW','CASE','PAYMENT'].includes(s.kind))));
 };
 conferenceBuildQuestion=function(source,index,id,st=state){
- const q=ctxConferenceBuild(source,index,id,st),plan=source.contextEvent;if(!plan)return q;
+ const q=ctxConferenceBuild(source,index,id,st),plan=source.contextEvent;if(!plan){q.options=q.options.map(o=>({...o,text:conciseMediaAnswer(q,o,st)}));return q;}
  q.contextEvent=JSON.parse(JSON.stringify(plan));q.promisable=false;q.text=plan.question;
  q.deepContext={version:1,turn:plan.snapshotTurn,title:plan.event.title,topic:plan.topic,measure:'shqyrtim të dokumentuar të vendimit',risk:plan.risk,proof:plan.proof,facts:plan.bindings.facts,lawId:plan.event.kind==='LAW'?plan.event.ref:null,adverse:plan.category==='CRISIS',sensitive:plan.category==='CRISIS'};
  q.options=plan.options.map(o=>({tone:o.tone,text:o.text,stat_changes:{...o.stat_changes}}));return q;
@@ -37,7 +37,7 @@ conferenceObserve=function(st=state){
    const index=r.answers.length;if(index>=3)continue;
    const old=r.questions[index]?.contextEvent,stale=old&&!contextPlanIsCurrent(old,st);
    if(stale&&!plan){r.status='CANCELLED';r.closedTurn=st.turnCount;conferenceSeal(r);continue;}
-   if(source&&(plan.category==='CRISIS'||stale)&&contextPlanKey(old)!==contextPlanKey(plan)){
+   if(source&&(plan.category==='CRISIS'||stale)&&(stale||contextPlanKey(old)!==contextPlanKey(plan))){
     if(!d.seen.includes(source.key))d.seen.push(source.key);
     const displaced=r.questions.slice(index).map(q=>q.source.key);r.questions=r.questions.slice(0,index).concat(conferenceBuildQuestion(source,index,r.id,st));
     d.seen=d.seen.filter(key=>!displaced.includes(key)||d.sessions.some(s=>s.questions.some(q=>q.source.key===key)));conferenceSeal(r);
@@ -98,10 +98,10 @@ liveSpeechObserve=function(st=state){
  return result;
 };
 function refreshChangedSpeech(id){const r=liveSpeechRecord(id);if(!r||!['INVITED','DRAFT'].includes(r.status))return false;const plan=contextPlanForSpeech(r.source,state);if(contextPlanKey(r.source.contextEvent)===contextPlanKey(plan))return false;
- const ok=lifeCommit(()=>{const current=liveSpeechRecord(id);if(current.choices.length===5){current.source.contextDraftArchive=(current.source.contextDraftArchive||[]).concat({turn:state.turnCount,choices:JSON.parse(JSON.stringify(current.choices))}).slice(-3);current.choices=[];current.status='INVITED';}if(plan)attachContextSpeech(current,plan);else if(!restoreContextSpeech(current)){current.status='CANCELLED';liveSpeechSeal(current);}});if(ok){if(liveSpeechRecord(id).status==='CANCELLED')toggleModal('liveSpeechModal',false);else renderLiveSpeech(id);showToast('Rrethanat ndryshuan. Drafti i mëparshëm ruhet; lexo aktualitetin para publikimit.');}return true;}
+ const ok=lifeCommit(()=>{const current=liveSpeechRecord(id);if(current.choices.length===liveSpeechStepCount(current)){current.source.contextDraftArchive=(current.source.contextDraftArchive||[]).concat({turn:state.turnCount,choices:JSON.parse(JSON.stringify(current.choices))}).slice(-3);current.choices=[];current.status='INVITED';}if(plan)attachContextSpeech(current,plan);else if(!restoreContextSpeech(current)){current.status='CANCELLED';liveSpeechSeal(current);}});if(ok){if(liveSpeechRecord(id).status==='CANCELLED')toggleModal('liveSpeechModal',false);else renderLiveSpeech(id);showToast('Rrethanat ndryshuan. Drafti i mëparshëm ruhet; lexo aktualitetin para publikimit.');}return true;}
 chooseLiveSpeech=function(id,step,code){const r=liveSpeechRecord(id);if(!r||r.choices.length!==step||!['INVITED','DRAFT'].includes(r.status))return ctxSpeechChoose(id,step,code);if(refreshChangedSpeech(id))return false;return ctxSpeechChoose(id,step,code);};
 openLiveSpeech=function(id){refreshChangedSpeech(id);return ctxOpenSpeech(id);};
-finishLiveSpeech=function(id){const r=liveSpeechRecord(id);if(r?.choices.length===5&&['INVITED','DRAFT'].includes(r.status)&&refreshChangedSpeech(id))return false;return ctxSpeechFinish(id);};
+finishLiveSpeech=function(id){const r=liveSpeechRecord(id);if(r?.choices.length===liveSpeechStepCount(r)&&['INVITED','DRAFT'].includes(r.status)&&refreshChangedSpeech(id))return false;return ctxSpeechFinish(id);};
 function contextDebateScript(r,st=state){
  const contextSnapshot=deriveEventContext(st),plans=Array.from({length:5},(_,step)=>GenerateDebateQuestion(st,{step,actionIndex:step===3?1:step===4?2:0,contextSnapshot}));if(!plans[0])return null;
  const old=r.script||[],frames=plans.map((p,step)=>step<r.answers.length?r.contextFrames?.[step]||null:p);
@@ -139,13 +139,14 @@ function validateContextEventState(st){
 validateLoadedState=function(st){ctxValidateEvents(st);return validateContextEventState(st);};
 prepareLoadedState=function(raw){const st=ctxPrepareEvents(raw);
  // Upgrade only material that has not received an answer. Historical text stays exact.
- for(const r of careerDB(st)?.debates||[])if(['INVITED','ACTIVE'].includes(r.status)&&!r.contextEvent&&!attachContextDebate(r,st)){r.status='CANCELLED';r.cancelledTurn=st.turnCount;}
+ for(const r of careerDB(st)?.debates||[])if(['INVITED','ACTIVE'].includes(r.status)&&r.contextEvent?.dialogueVersion!==3&&!attachContextDebate(r,st)){r.status='CANCELLED';r.cancelledTurn=st.turnCount;}
  for(const r of liveSpeechDB(st)?.records||[])if(r.status==='INVITED'&&!r.choices.length){const p=contextPlanForSpeech(r.source,st);if(p)attachContextSpeech(r,p);}
  const current=contextEventManager.select(st);if(current?.category==='CRISIS'){
   const c=conferenceDB(st),source=contextConferenceSource(current);if(c&&!c.sessions.some(r=>r.questions.some(q=>q.source.key===source.key))&&!c.pending.some(s=>s.key===source.key))c.seen=c.seen.filter(key=>key!==source.key);
-  conferenceObserve(st);
   if(agendaExecutive(st)){const d=liveSpeechDB(st),s=liveSpeechSources(st).find(s=>s.contextEvent&&contextPlanKey(s.contextEvent)===contextPlanKey(current));if(d&&s&&!d.records.some(r=>r.source.key===s.key||contextPlanKey(r.source.contextEvent)===contextPlanKey(current)))d.seen=d.seen.filter(key=>key!==s.key);liveSpeechObserve(st);}
  }
+ conferenceObserve(st);
+ for(const r of conferenceDB(st)?.sessions||[])if(['INVITED','ACTIVE'].includes(r.status)){for(let i=r.answers.length;i<r.questions.length;i++){const q=r.questions[i];if(!q.contextEvent)q.options=q.options.map(o=>({...o,text:conciseMediaAnswer(q,o,st)}));}conferenceSeal(r);}
  validateDynamicConferences(st);validateLiveSpeeches(st);for(const r of careerDB(st)?.debates||[])validateCareerDebate(r,st);validateContextEventState(st);
  return st;
 };
