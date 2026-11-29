@@ -2,10 +2,22 @@
    Keep CORE_ASSETS aligned with local script dependencies in index.html.
    Cache only this game's static shell. Never cache Auth, Firestore or user saves.
    The next version activates after all windows using the previous version close. */
-const CACHE_VERSION='v131';
+const CACHE_VERSION='v136';
 const CACHE_PREFIX='republika-shell:'+self.registration.scope+':';
 const CACHE_NAME=CACHE_PREFIX+CACHE_VERSION;
 const CORE_ASSETS=[
+    "./live-tv-debate-data.js",
+    "./live-tv-debate.js",
+    "./live-tv-debate.css",
+    "./speeches-data.js",
+    "./speech-builder.js",
+    "./speech-builder.css",
+    "./responsibility-system.css",
+    "./mobile-performance-mode.js",
+    "./mobile-performance-mode.css",
+    "./responsibility-system.js",
+    "./cloud-parts-store.js",
+    "./concise-dialogue.js",
     "./party-context-dialogue.js",
     "./local-save-storage.js",
     "./local-save-worker.js",
