@@ -76,13 +76,9 @@ const contextEventManager=new ContextEventManager();
 function contextPlanIsCurrent(plan,st=state){if(!plan||plan.dialogueVersion!==3||plan.owner!==st.playerParty)return false;const context=deriveEventContext(st),e=plan.event;if(plan.actionRef&&!context.Recent_Player_Actions.some(r=>r.action_key===plan.actionRef.action_key))return false;return plan.category==='CRISIS'?context.crises.some(r=>r.kind===e.kind&&r.ref===e.ref&&(r.phase||r.turn)===(e.phase||e.turn)):context.Recent_Player_Actions.some(r=>r.action_key===e.action_key);}
 function GenerateDebateQuestion(global_state=state,{actionIndex=0,step=0,previousAnswer=null,contextSnapshot=null}={}){
  const context=contextSnapshot||deriveEventContext(global_state),Recent_Player_Actions=context.Recent_Player_Actions,action=Recent_Player_Actions[actionIndex]||Recent_Player_Actions[0],main=contextEventManager.select(global_state,context),chosen=main&&['CRISIS','ACCOUNTABILITY'].includes(main.category)?main:action?contextEventManager.build(action,global_state,context):null;
- if(!chosen)return null;let question=chosen.question;
- let reaction=null;if(main?.category==='CRISIS'&&action){reaction=contextEventManager.build(action,global_state);}
- const definition=CONTEXT_EVENT_DEFINITIONS.find(d=>d.id===chosen.definitionId),issue=chosen.event.title;
- if(step===1)question='Për çështjen në fokus: '+issue+'. '+chosen.bindings.facts+' '+(definition.followups?.[previousAnswer]||definition.followups?.PRAGMATIC||chosen.question);
- if(step===2)question='Kostoja dhe kompetenca për këtë çështje: '+issue+'. '+chosen.bindings.facts+' '+(chosen.government?'Arka e shtetit ka '+enterpriseMoney(global_state.budgetTotalB)+' në momentin e përgatitjes.':'Partia ka €'+global_state.parties[global_state.playerParty].partyFunds.toLocaleString('sq-AL')+' dhe nuk kontrollon arkën e shtetit.')+' Kush e autorizon masën dhe cilin kufi financiar do ta pranoni publikisht?';
- if(step===3)question='Tani te prova konkrete: '+issue+'. '+chosen.bindings.facts+' Si do t’i verifikojmë '+chosen.proof+' dhe si do ta trajtoni rrezikun që '+chosen.risk+'?';
- if(step===4)question='Në mbyllje për këtë çështje: '+issue+'. Cilin angazhim mund ta kontrollojë qytetari përmes '+chosen.proof+', dhe çfarë nuk do të premtoni pa autorizim?';
+ if(!chosen)return null;
+ // Studio speech is authored; bindings.facts remains exclusively in the briefing.
+ const question=typeof debateNaturalPrompt==='function'?debateNaturalPrompt(chosen,step,global_state):'Cili është qëndrimi juaj dhe si do ta mbroni para qytetarëve?';
  return {...chosen,question,actionRef:action?{kind:action.kind,ref:action.ref,action_key:action.action_key}:null,Recent_Player_Actions:Recent_Player_Actions.map(a=>({kind:a.kind,ref:a.ref,action_key:a.action_key,turn:a.turn})),options:chosen.options.filter(o=>o.id!=='AGGRESSIVE').map(o=>({...o,text:conciseDebateAnswer(chosen,o,step)}))};
 }
 function buildContextWeeklyAddress(st=state){const selected=contextEventManager.select(st);if(!selected)return null;return {event:selected,text:interpolateContext('Fokusi i këtij adresimi: {current_main_issue}. Të dhënat e fundit për {last_stat_changed}: {facts} Nuk do ta quajmë problemin të zgjidhur pa prova.',selected.bindings)};}

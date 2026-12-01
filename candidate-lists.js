@@ -8,7 +8,7 @@ Albulena Haxhiu
 Hekuran Murati
 Xhelal Sveçla
 Mimoza Kusari Lila
-Hajrulla Çeko
+Hajrulla Çeku
 Shqipe Mehmeti Selimi
 Andin Hoti
 Arben Vitia

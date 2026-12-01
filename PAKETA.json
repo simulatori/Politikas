@@ -1,6 +1,6 @@
 {
-  "generated": "2026-11-29",
-  "cacheVersion": "v136",
+  "generated": "2026-12-01",
+  "cacheVersion": "v143",
   "files": [
     {
       "file": "agreement-documents.js",
@@ -48,6 +48,41 @@
       "sha256": "e4d1f1a3274b74143f84c9cf13c367e118932b13145993539a7f347c1e426381"
     },
     {
+      "file": "broadcast-language-data.js",
+      "bytes": 41554,
+      "sha256": "683e332d51049a9069ae0aec168ada774569f06741a2aba8851e160f917a0faa"
+    },
+    {
+      "file": "broadcast-language.js",
+      "bytes": 14649,
+      "sha256": "9a32b2a5e817a5af53175b7fd23932f4f246789af17c8c43296606c395e019a6"
+    },
+    {
+      "file": "broadcast-laws-data.js",
+      "bytes": 11080,
+      "sha256": "d8d00edf889b20c3d4b12583a1a6adce4a0941272c6e07172f0a37f41f73e5a8"
+    },
+    {
+      "file": "broadcast-layout.css",
+      "bytes": 4152,
+      "sha256": "428de61e5a5d5ed470f14a9ed8b5951c5d30f829c60018c57774b77919d86abf"
+    },
+    {
+      "file": "broadcast-layout.js",
+      "bytes": 2521,
+      "sha256": "3122f108a93316b703e32ad3631909ab8ce6d3126e38067c448bd76243d01f0d"
+    },
+    {
+      "file": "broadcast-meetings.js",
+      "bytes": 2815,
+      "sha256": "692cf35e914601a738ef65af8571445039ad74187be6a0648929dfbcb19b2745"
+    },
+    {
+      "file": "broadcast-scenarios-data.js",
+      "bytes": 43551,
+      "sha256": "eaa0c98cffcb166fd69ea2c87ae9c52bfb91cd924dc2f5bb4bd403cd0ef39812"
+    },
+    {
       "file": "brochure-data.js",
       "bytes": 196947,
       "sha256": "ee9eb997ce333f8a9e461957e1fdf7e5bb5d603b11601bc0943d62814d545289"
@@ -84,18 +119,18 @@
     },
     {
       "file": "campaign.js",
-      "bytes": 21506,
-      "sha256": "1b816397de7557947d7cb682727f591b06fb2946f3c48e49ae97ee7e52be1cae"
+      "bytes": 21673,
+      "sha256": "94cd22eea9000251e97e20bf9ad457f47bfc9e5c93e71714a445b688c22d2175"
     },
     {
       "file": "candidate-lists.js",
       "bytes": 8660,
-      "sha256": "2c9e3e7ec84d44464ff5e7834b5fc4f9dcba4d7538e2f509ffec3a6eac64d826"
+      "sha256": "3dc139b20d957a73a358c929a7b6732c10fd48e6394d65f2f8e894f73026fd11"
     },
     {
       "file": "candidates.js",
-      "bytes": 45843,
-      "sha256": "cb6d3404c2f45dbb0900b7299da0fb9c174dbe395baa1cd6d12d19db8875cebc"
+      "bytes": 46399,
+      "sha256": "9fc6f53080ffb131c03b079f38f051b9c49d87ef6a540557db058ce6196df93c"
     },
     {
       "file": "career-debates.js",
@@ -116,6 +151,21 @@
       "file": "cinematic-stories.js",
       "bytes": 29022,
       "sha256": "ab9206d1d57a531dd35e81a8882352ad045df3251e672bf2b6637b72b937edea"
+    },
+    {
+      "file": "citizen-social-ui.js",
+      "bytes": 3248,
+      "sha256": "6ba0e06622caf988cc7b7d0baa06921af69651f30b964e470f5b2e04c4279e99"
+    },
+    {
+      "file": "citizen-social.css",
+      "bytes": 2285,
+      "sha256": "beabd9455a7854eeaae284404d66f29a257d90416115eaccfe15c23f41454a38"
+    },
+    {
+      "file": "citizen-social.js",
+      "bytes": 9612,
+      "sha256": "fa679a930657adbf2929f8ee7030a13cc6556a5aaa1935353ee849b179ddb75d"
     },
     {
       "file": "citizen-voices-data.js",
@@ -184,8 +234,8 @@
     },
     {
       "file": "constitution-dark-politics.js",
-      "bytes": 18648,
-      "sha256": "8fb2e76fbe03edebb77a3fc1e6970d65a7cfece5257be2797a1ea59f5cb64ff2"
+      "bytes": 18658,
+      "sha256": "6b102e171b357cbaee0ff1d7b8416cfdbb6819c925c6f73670db547c367023dd"
     },
     {
       "file": "constitutional-court.js",
@@ -204,8 +254,8 @@
     },
     {
       "file": "context-events.js",
-      "bytes": 16203,
-      "sha256": "1eeec2632909f1e9227dd73367bcc824067b585bd89811d148803fa9468eeba2"
+      "bytes": 15217,
+      "sha256": "76c6aeda6151d82c4c7048346546e220f80ce04515e31874437c64799c8a2191"
     },
     {
       "file": "contextual-meetings.js",
@@ -396,6 +446,16 @@
       "file": "data/ligji-08-L-228.txt",
       "bytes": 217677,
       "sha256": "a5414c00d611b7264360965ed2f9da16384cb33aa6d0ff709a8f74b8987e86a8"
+    },
+    {
+      "file": "debate-question-bank.js",
+      "bytes": 5272,
+      "sha256": "e86f0cbd1d85f53b13fe8e4501fa49206c681fe210646a3bc475f5f3f7592808"
+    },
+    {
+      "file": "debate-questions-data.js",
+      "bytes": 44086,
+      "sha256": "90b891edde899047faec5c3b95649813d60f0926aa85081fb592837c53ddb40b"
     },
     {
       "file": "decision-night-data.js",
@@ -679,13 +739,13 @@
     },
     {
       "file": "history-quiz-safety.js",
-      "bytes": 13303,
-      "sha256": "657d77c37e7b56e2b38442e9ec2b31642746db6041278e1ec84ac93874c205d9"
+      "bytes": 13667,
+      "sha256": "9c5ee4546d5a4a1c31e68187c00e00f968c0068ce8ba85ebc49f8f6a48dc1013"
     },
     {
       "file": "history-quiz.js",
-      "bytes": 17385,
-      "sha256": "6fcc3a9e5485311cfd2c67be511274187e813630c44a913b98f24116c7286e2b"
+      "bytes": 17910,
+      "sha256": "d3a38524c35b9dea18e10bf70fafc81b801f98d6dde1de878d8a1eb90af73be9"
     },
     {
       "file": "hosting-development.js",
@@ -709,8 +769,8 @@
     },
     {
       "file": "index.html",
-      "bytes": 103416,
-      "sha256": "da01791cc834ff1fd2569dd94dd097f7a5365a7a88479df46270d4926cb9b861"
+      "bytes": 107900,
+      "sha256": "ad7cde49cc8439808bd042cadce4e68f78240e65e2a60f135a95120aa9319fdb"
     },
     {
       "file": "influence-network.js",
@@ -788,6 +848,21 @@
       "sha256": "3cc977cd9a6be7b8347449a76349b5abd9562e92c1af0fd81226b4e0658ab77d"
     },
     {
+      "file": "leak-risk-ui.js",
+      "bytes": 5180,
+      "sha256": "35fbc5d2e71a4b8eda2f7504148f6387568e7984a0d032c3c4516caf8ec694c7"
+    },
+    {
+      "file": "leak-risk.css",
+      "bytes": 1939,
+      "sha256": "055db253e672369adc1d27c25a3f4460bdd114d482e880258757a0460e830efc"
+    },
+    {
+      "file": "leak-risk.js",
+      "bytes": 16045,
+      "sha256": "015d5121f0b9edc2f948e198ad961dbc7d46f7ee8ff77711313ff1a66b9244b1"
+    },
+    {
       "file": "legislature-sequence.js",
       "bytes": 1699,
       "sha256": "0a3f50bfcd20d9ff7674863186ffdcabd18a2583e3106552746bf60442c76cf0"
@@ -809,23 +884,23 @@
     },
     {
       "file": "live-speech.js",
-      "bytes": 16526,
-      "sha256": "69eb4e4bbf90b6492edae764dd8ef5e4411d9b57ce04729d1a4dfe3d1931e9e5"
+      "bytes": 16622,
+      "sha256": "1dbf0f8d2a2ffc59cec0ccf6f6398299ec01ee4864217e5e2f1bfcfa3add6af1"
     },
     {
       "file": "live-tv-debate-data.js",
-      "bytes": 2851,
-      "sha256": "13c9bab16876c2fa83dd33f57b21ce1b96d90b573f81d7eac15318341ead00ef"
+      "bytes": 2076,
+      "sha256": "7741408269ed17c3bbb76bd1391030188c87d936cd6aa3bb6418792e4ec52d54"
     },
     {
       "file": "live-tv-debate.css",
-      "bytes": 3076,
-      "sha256": "2f6accd9c6bb0364acb3d4e75b1d7742108a43c43df8ebd7232a88c1de81a195"
+      "bytes": 3334,
+      "sha256": "43bfe455800c0072c67c167f3152eb7a4a10fa0121bd82b016f0097554a9b51f"
     },
     {
       "file": "live-tv-debate.js",
-      "bytes": 11751,
-      "sha256": "f60b9a39d6beb02c2ba0fb5e141f1bbc3c328fd046bd6ebb83e26fea4b1c0267"
+      "bytes": 12510,
+      "sha256": "b91f04221c758d173f631a3e5081411983a02a6411518996ca7b68ea1691ced1"
     },
     {
       "file": "living-state.js",
@@ -894,8 +969,8 @@
     },
     {
       "file": "media-bomb.js",
-      "bytes": 9407,
-      "sha256": "f264e1cd2bd322a411645df4db5fd9c466507696ecbe41f227e26bb5afab8f22"
+      "bytes": 9466,
+      "sha256": "ef367d3c8db41799a814b4ba47164263766f6bea659408624705b193ed11f7bb"
     },
     {
       "file": "media-dossiers.js",
@@ -978,9 +1053,29 @@
       "sha256": "b0be5fadf7b67ac00f1668684aaeeb537289c5ea50c7571e804611d6c47f5f79"
     },
     {
+      "file": "party-accessions.js",
+      "bytes": 12655,
+      "sha256": "c34949f5f706b7d40c8b102ee52bbe03ed02f0dd6ca15ac08cce241619bcb4a2"
+    },
+    {
+      "file": "party-advisers-ui.js",
+      "bytes": 7475,
+      "sha256": "1c5663949e59d16341c4890bd5e1742151cef3032e0abd6f75f724362fb9e521"
+    },
+    {
+      "file": "party-advisers.css",
+      "bytes": 3523,
+      "sha256": "bf8f845a777fe403693db5a242123f22b020a6b2c25de08fa6d07cd57c86a966"
+    },
+    {
+      "file": "party-advisers.js",
+      "bytes": 9260,
+      "sha256": "1e85b1a63ae7d9bdfb4907e6b084f12e7b88ac8b0ad19c0c1858edd02abe04d8"
+    },
+    {
       "file": "party-career.js",
-      "bytes": 25258,
-      "sha256": "5aa5bb594b01505c6d9446b0aaaf4bb5223e1de9039682a1100f2f00b1680728"
+      "bytes": 27257,
+      "sha256": "776c433ef3b1c9d8afc0a775fe74b9fe3149035acc3c095047249619086fc7e9"
     },
     {
       "file": "party-community.js",
@@ -1011,6 +1106,11 @@
       "file": "party-strategies.js",
       "bytes": 21492,
       "sha256": "ad9bb17ae87fc3bbd43ae19b4fd48fbf38154fd35c0224b1410e6befe8fade65"
+    },
+    {
+      "file": "person-identity.js",
+      "bytes": 3165,
+      "sha256": "b60b302fec2fb3e236c9feca6b288a1c8828deada7fea248c8b77ff392764791"
     },
     {
       "file": "personal-life-data.js",
@@ -1123,6 +1223,11 @@
       "sha256": "5bb69d0e160b292cf474f7d3f402681c59d9eab0b199ba22ffa62b92fc5d05d7"
     },
     {
+      "file": "public-actors-data.js",
+      "bytes": 5218,
+      "sha256": "8c0c5dccec693f07a373d2c16fb09f641bbd3038224fec394e829ca6d5efc165"
+    },
+    {
       "file": "public-finance.js",
       "bytes": 65989,
       "sha256": "ccdc9fe7e28190c3ba9c2d8ef6e4e9e4f512850b7d4b0f4fbe3b2c2c99081696"
@@ -1140,7 +1245,7 @@
     {
       "file": "pwa-registration.js",
       "bytes": 5261,
-      "sha256": "bafe1ee3354420410cb59263486df1663762bce92a27aca11e622dca855683de"
+      "sha256": "53ee63af228e11f76331d8702384fc78029088010a8ab108f0c77dcaa20e42d5"
     },
     {
       "file": "regular-cabinet.js",
@@ -1154,8 +1259,8 @@
     },
     {
       "file": "release-notes.js",
-      "bytes": 8038,
-      "sha256": "69edea1d29d6df9616e70b186c7355cabfb8ad030cbb1866245c5c1b218b4861"
+      "bytes": 7512,
+      "sha256": "c3cc991ba4968f5bb93e6ba6fcd99fa764d7937b295fe9568121c82677adfa89"
     },
     {
       "file": "responsibility-system.css",
@@ -1174,8 +1279,8 @@
     },
     {
       "file": "rogue-ministers.js",
-      "bytes": 10084,
-      "sha256": "2b67d22f1d0139da54345ac335aa73d1f092b5a3977146f6b460d42123bfb18b"
+      "bytes": 10177,
+      "sha256": "3092d0d4f72cde485d3f906f0fae72d3a8e8b624099c981c8c6817d9ab2172c7"
     },
     {
       "file": "rtk-battle.js",
@@ -1184,8 +1289,8 @@
     },
     {
       "file": "script.js",
-      "bytes": 560775,
-      "sha256": "5c646e034925de648a9e4a923e44addbd780c0c59beaf83e20a20ba880f64985"
+      "bytes": 560993,
+      "sha256": "75c4ad2dd6528d1ffa676ff42b26bf9f6c6405db089bd479eb9cc74c5a6c8599"
     },
     {
       "file": "sector-expansion-data.js",
@@ -1214,18 +1319,38 @@
     },
     {
       "file": "security-ops.js",
-      "bytes": 11785,
-      "sha256": "744e13800cfe2f48a4251824fdeeaabbc88550c7b054a9dcb1a3405793fff372"
+      "bytes": 11802,
+      "sha256": "2eab78372f753df30b3e15041a1046bb6bf6c33412c6c1cfc469cbed031d9ecb"
     },
     {
       "file": "service-worker.js",
-      "bytes": 10414,
-      "sha256": "f21ca65835d5fa387f11df8257557aba2bb7f2fff9023398b93222de5baf4d62"
+      "bytes": 11164,
+      "sha256": "2ff91b8bad7af9639abb691ed83ffda8eeb63de9dcca30a946d1bed4b46073c9"
     },
     {
       "file": "shadow-cabinet.js",
       "bytes": 16423,
       "sha256": "e31b0e855a142cc324d90900f239edf3b0e034414825b8f6c5f2dcd5251b2d98"
+    },
+    {
+      "file": "social-accessions-ui.js",
+      "bytes": 6928,
+      "sha256": "590f63668c578d86680ed418f02e5f814aa5818b3dbd670980bc9ac7a6915375"
+    },
+    {
+      "file": "social-accessions.css",
+      "bytes": 4497,
+      "sha256": "6dfa4488d3b345580b955fdd50a058d663feb4be437490b3136fdc01f2282f73"
+    },
+    {
+      "file": "social-engagement-data.js",
+      "bytes": 5496,
+      "sha256": "31494d01e1c3b0d6833edbdb0a7b71ae998065aff2a8d6354576ad1baba4a7bc"
+    },
+    {
+      "file": "social-engagement.js",
+      "bytes": 12289,
+      "sha256": "6f3bfde10b86fa2ae3fee3db22524208c8ea3894e699fd3c5661bc629c2ffa6f"
     },
     {
       "file": "social-policy-ui.js",
@@ -1279,8 +1404,8 @@
     },
     {
       "file": "state-calendar.js",
-      "bytes": 33174,
-      "sha256": "d5d8c663bed210cf821828678d925ef32f4c674a7e29194f008da26ccb8d64d9"
+      "bytes": 33827,
+      "sha256": "4814854158bee21c5075c9468fb981874e0ec91d8f8c6e7ec40ec6bef6038f5e"
     },
     {
       "file": "state-development.js",

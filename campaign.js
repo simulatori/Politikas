@@ -134,7 +134,7 @@ function performCampaignActivity(type) {
     campaign.visibility=Math.min(100,campaign.visibility+activity.visibility);
     campaign.credibility=Math.min(100,campaign.credibility+activity.credibility);
     if(type==="DEBATE")campaign.debates.push({turn:state.turnCount,title:activity.title});
-    recordCampaignShift(state.playerParty,activity.support,activity.title);
+    recordCampaignShift(state.playerParty,activity.support*(1+(typeof adviserBonus==='function'?adviserBonus(['BUSINESS','PROGRAMME'].includes(type)?'ECONOMY':['DEBATE','INTERVIEW','VIDEO'].includes(type)?'MEDIA':'CHIEF'):0)),activity.title);
     refreshAllUI();if(!_saveErrorShown)showToast("Aktiviteti u regjistrua; kostoja u pagua nga fondi i partisë.");return true;
 }
 function processCampaignWeek() {

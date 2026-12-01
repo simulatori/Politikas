@@ -49,10 +49,10 @@ function candidateSearchText(value) {
     return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq-AL").trim();
 }
 
-function candidateName(candidate) { return candidate.name || candidate.firstName + " " + candidate.lastName; }
+function candidateName(candidate) { return canonicalPersonName(candidate.name || candidate.firstName + " " + candidate.lastName); }
 
 // Identity matching retains accents and punctuation; it never guesses similar people.
-function candidateIdentityKey(name) {return String(name || '').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('sq-AL');}
+function candidateIdentityKey(name) {return personIdentity(name);}
 function candidateOriginalRow(record,partyId) {
     if(!record || record.source==='MANUAL_SIMULATED')return null;
     var subject=BROCHURE_SUBJECTS[partyId];if(!subject)return null;
@@ -75,7 +75,7 @@ function canonicalCandidateRecord(st,record,partyId) {
 }
 function candidateDisplayName(record,partyId,st) {
     st=st || state;var canonical=canonicalCandidateRecord(st,record,partyId);
-    return String(canonical?.name || record.name || 'Emër i pakonfirmuar').replace(/\s*\([^)]*\)/g,'').replace(/[()]/g,'').trim();
+    return canonicalPersonName(String(canonical?.name || record.name || 'Emër i pakonfirmuar').replace(/\s*\([^)]*\)/g,'').replace(/[()]/g,'').trim());
 }
 function candidateGenderLabel(metadata,id,value) {
     var g=metadata?.genders?.[id];
@@ -189,7 +189,7 @@ function getLegacyCandidateCatalogue(gameState) {
                 kind: profile.simulated === true ? "SIMULATED" : "LEGACY", gamePartyIds: [partyId] });
         });
     });
-    return catalogue;
+    return uniquePeople(catalogue.sort((a,b)=>Number(!!a.archived)-Number(!!b.archived)||Number(b.partyId===gameState.playerParty)-Number(a.partyId===gameState.playerParty))).map(r=>({...r,name:canonicalPersonName(r.name||candidateName(r)),personId:'person:'+personIdentity(r.name||candidateName(r)).replace(/ /g,'-')}));
 }
 
 function createNismaListParty() {
@@ -277,7 +277,7 @@ function addManualElectoralCandidate(name) {
     name=String(name||"").trim();
     if(name.length>160 || name.split(/\s+/).length<2){showToast("Shkruani emrin dhe mbiemrin e plotë, deri në 160 shkronja.");return false;}
     var records=state.candidateRegistry[partyId];
-    if(records.some(function(record){return candidateSearchText(record.name)===candidateSearchText(name);})){showToast("Ky emër është regjistruar tashmë në partinë tuaj.");return false;}
+    if(getCandidateCatalogue(state).some(function(record){return !record.archived&&personIdentity(record.name)===personIdentity(name);})||(typeof PERSONNEL_PROFILES!=="undefined"&&PERSONNEL_PROFILES.some(p=>personIdentity(p.emri)===personIdentity(name)))||(typeof CAREER_STUDENTS!=="undefined"&&CAREER_STUDENTS.some(p=>personIdentity(p.name)===personIdentity(name)))){showToast("Ky person ekziston tashmë në bazën e personazheve. Përdor rekrutimin e tij.");return false;}
     var previousCounter=state.manualCandidateCounter;
     var previousSavedAt=list.savedAt;list.savedAt=null;
     var record={id:"manual:"+partyId+":"+(++state.manualCandidateCounter),name:name,partyId:partyId,
