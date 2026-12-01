@@ -43,11 +43,16 @@
 <link rel="stylesheet" href="responsibility-system.css">
 <link rel="stylesheet" href="speech-builder.css">
 <link rel="stylesheet" href="live-tv-debate.css">
+<link rel="stylesheet" href="citizen-social.css">
+<link rel="stylesheet" href="leak-risk.css">
+<link rel="stylesheet" href="broadcast-layout.css">
+<link rel="stylesheet" href="party-advisers.css">
+<link rel="stylesheet" href="social-accessions.css">
 </head>
 <body>
 <dialog id="releaseNotesDialog" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesDescription">
- <header class="release-notes-header"><p class="release-notes-kicker">Përditësimet e fundit · 15 nëntor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Më shumë përballje, vendime dhe pasoja që lidhen me mënyrën si e udhëheq vendin.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
- <div class="release-notes-body"><p class="release-notes-hint">Ngjarjet të dalin gjatë lojës kur krijohen kushtet përkatëse. Hap kartelat për t’i parë të gjitha të rejat.</p><div id="releaseNotesGroups"></div></div>
+ <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v143 · 1 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Çka është shtuar dhe përmirësuar që nga pakoja e fundit e publikimit, v136.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
+ <div class="release-notes-body"><p class="release-notes-hint">Rrjeti Social, aderimet, këshilltarët dhe përmirësimet e reja. Hap kartelat për hollësitë.</p><div id="releaseNotesGroups"></div></div>
  <footer class="release-notes-footer"><p>Ky njoftim shfaqet vetëm një herë në këtë shfletues.</p><button type="button" id="releaseNotesContinue" data-release-notes-dismiss>E pashë · Vazhdo</button></footer>
 </dialog>
 <aside id="pwaUpdateNotice" hidden role="status" style="position:fixed;bottom:12px;left:12px;right:12px;z-index:100000;padding:12px;background:#14243b;color:#fff;border:1px solid #d8b465;border-radius:12px;max-height:40dvh;overflow:auto">
@@ -80,7 +85,7 @@
         
         <div class="start-footer">
             <span class="start-tag" data-legislature-label>Legjislatura XI</span>
-            <span class="start-tag">Loja v136</span>
+            <span class="start-tag">Loja v143</span>
         </div>
     </div>
     <div class="start-content start-auth-step" id="startAuthStep" hidden aria-labelledby="startAuthTitle">
@@ -147,7 +152,7 @@
         <button type="button" class="action-btn" onclick="document.getElementById('localBackupFile').click()">Ngarko kopjen JSON</button>
         <input type="file" id="localBackupFile" accept=".json,application/json" hidden onchange="importLocalGameBackup(this)">
         <section class="card" aria-labelledby="pwaUpdateTitle">
-            <p id="pwaVersion">Loja v136</p>
+            <p id="pwaVersion">Loja v143</p>
             <h3 id="pwaUpdateTitle">Versioni i lojës dhe përditësimet</h3>
             <p id="pwaUpdateStatus" role="status" aria-live="polite">Përditësimet kontrollohen kur hapet loja online. Ruajtjet lokale ruhen veçmas nga cache-i.</p>
             <button type="button" class="action-btn" onclick="window.republikaPWA?.check()">Kontrollo përditësimet</button>
@@ -255,6 +260,7 @@
             <span class="nav-icon">🚩</span>
             <span>Partia</span>
         </button>
+        <button class="nav-item" id="socialNavButton" onclick="openCitizenSocial()"><span class="nav-icon">💬</span><span>Rrjeti Social</span><span id="socialNavBadge" class="social-notice-badge" hidden></span></button>
         <button class="nav-item" onclick="switchMainTab('tab-assembly', this)">
             <span class="nav-icon">🏛️</span>
             <span>Kuvendi</span>
@@ -307,10 +313,13 @@
                     <span id="roleDisplay">Zyra e Kryeministrit • Legjislatura XI</span>
                 </div>
                 <div class="header-controls">
+                    <button class="btn-top" id="socialHUDButton" onclick="openCitizenSocial()"><span aria-hidden="true">💬</span> Rrjeti Social <span id="socialHUDBadge" class="social-notice-badge" hidden></span></button>
                     <div class="badge-info" id="dateDisplay">Tetor 2026 • Java 1</div>
                     <div class="header-action-grid" role="group" aria-label="Veprimet e shpejta">
                     <button class="btn-top" onclick="switchMainTab('tab-dashboard'); switchSubTab('dash', 'inbox', document.querySelectorAll('#tab-dashboard .sub-pill')[1])" id="inboxTopBtn" style="border-color:var(--accent-gold);">📥 Kërkesat</button>
                     <button class="btn-top" onclick="switchMainTab('tab-dashboard'); switchSubTab('dash', 'calendar', document.querySelectorAll('#tab-dashboard .sub-pill')[2])" id="calendarTopBtn">📅 Kalendari</button>
+                    <button class="btn-top" id="leakRiskHUD" onclick="openLeakRiskPanel()">Rreziku i Rrjedhjes: 0%</button>
+                    
                     <button class="btn-top" id="uxNotificationsButton" onclick="openUXNotifications()">Njoftimet</button>
                     <button class="btn-top" onclick="toggleModal('saveModal', true)">💾 Ruajtjet <span id="pwaUpdateBadge" hidden>· Version i ri</span></button>
                     </div>
@@ -1029,6 +1038,8 @@
 <div id="weekTransitionOverlay" class="state-transition-overlay" style="display:none" role="dialog" aria-modal="true" aria-label="Kalimi dhe përmbledhja e javës" aria-live="polite"></div>
 <aside id="governmentNotificationToast" class="gov-notice-toast" role="status" aria-live="polite" aria-atomic="true" hidden></aside>
 <dialog id="governmentNotificationDialog" class="gov-notice-dialog" aria-labelledby="governmentNotificationTitle" aria-describedby="governmentNotificationMessage"></dialog>
+<div id="partyAdviserModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="adviserTitle"><section class="modal-box adviser-box"><header class="adviser-header"><div><h2 id="adviserTitle" tabindex="-1">Rrethi i Ngushtë</h2><p>Zgjidh tre ose katër këshilltarë të partisë. Emërimet dhe vlerësimet janë simulim.</p></div><button class="btn-top" onclick="closePartyAdvisers()" aria-label="Mbyll rrethin e këshilltarëve">Mbyll ×</button></header><main id="partyAdviserContent"></main><footer id="partyAdviserFooter"></footer></section></div>
+<script src="person-identity.js" defer></script>
 <script src="candidate-lists.js" defer></script>
 <script src="ui-details.js" defer></script>
 <script src="media-reporting.js" defer></script>
@@ -1135,6 +1146,7 @@
 <script src="association-ultimatum.js" defer></script>
 <script src="enterprise-boards.js" defer></script>
 <script src="personnel-data.js" defer></script>
+<script src="public-actors-data.js" defer></script>
 <script src="personnel-registry.js" defer></script>
 <dialog id="northQuintDialog" class="government-scandal-dialog" aria-label="Barrikadat dhe QUINT-i"><div id="northQuintContent"></div></dialog>
 <dialog id="diasporaMobilizationDialog" class="government-scandal-dialog" aria-label="Ardhja e Mërgatës"><div id="diasporaMobilizationContent"></div></dialog>
@@ -1266,6 +1278,24 @@
 <script src="speech-builder.js" defer></script>
 <script src="live-tv-debate-data.js" defer></script>
 <script src="live-tv-debate.js" defer></script>
+<script src="debate-questions-data.js" defer></script>
+<script src="debate-question-bank.js" defer></script>
+<script src="citizen-social.js" defer></script>
+<script src="citizen-social-ui.js" defer></script>
+<script src="leak-risk.js" defer></script>
+<script src="leak-risk-ui.js" defer></script>
+<script src="broadcast-language-data.js" defer></script>
+<script src="broadcast-scenarios-data.js" defer></script>
+<script src="broadcast-laws-data.js" defer></script>
+<script src="broadcast-language.js" defer></script>
+<script src="broadcast-meetings.js" defer></script>
+<script src="broadcast-layout.js" defer></script>
+<script src="party-advisers.js" defer></script>
+<script src="party-advisers-ui.js" defer></script>
+<script src="party-accessions.js" defer></script>
+<script src="social-accessions-ui.js" defer></script>
+<script src="social-engagement-data.js" defer></script>
+<script src="social-engagement.js" defer></script>
 <script type="module">
     // Dynamic CDN imports keep guest play working even when Firebase cannot load.
     try {
@@ -1318,6 +1348,8 @@
 <div id="cooperationModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cooperationTitle"><section class="cooperation-box" id="cooperationBody"></section></div>
 <div id="decisionNightModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="decisionNightTitle"><section id="decisionNightBody" class="decision-night-box"></section></div>
 <div id="euAccessionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Rruga evropiane"><section class="budget-notice-box" id="euAccessionNotice"></section></div>
+<div id="leakRiskModal" class="modal-overlay conference-overlay" role="dialog" aria-modal="true" aria-labelledby="leakRiskTitle"><section class="conference-box"><header class="conference-room-header"><strong id="leakRiskTitle">Rreziku dhe prapaskenat</strong><button class="btn-top" onclick="toggleModal('leakRiskModal',false)">Mbyll ×</button></header><div class="conference-body" id="leakRiskContent"></div></section></div>
+<div id="citizenSocialModal" class="modal-overlay conference-overlay" role="dialog" aria-modal="true" aria-labelledby="citizenSocialTitle"><section class="conference-box"><header class="conference-room-header"><strong id="citizenSocialTitle">Rrjeti Social</strong><button class="btn-top" onclick="toggleModal('citizenSocialModal',false)">Mbyll ×</button></header><div class="conference-body"><p id="socialSupportValue"></p><small>Feed i simuluar · Profilet dhe reagimet e qytetarëve janë fiktive.</small><div class="social-composer"><label for="socialPostText">Çfarë dëshiron t’u thuash qytetarëve?</label><textarea id="socialPostText" maxlength="280" placeholder="Shkruaj deri 280 shkronja ose zgjidh vetëm tonin..."></textarea><div><select id="socialPostTone" aria-label="Toni i postimit"><option value="INFORMUES">Informues</option><option value="SULMUES">Sulmues</option><option value="POPULLIST">Popullist</option><option value="FALENDERUES">Falënderues</option></select><label>Sponsorizimi<select id="socialPostBoost" onchange="updateSocialBoostPreview('socialPostBoost','socialBoostPreview')"><option value="NONE">Pa Boost · €0</option><option value="MEDIUM">Boost i Mesëm · €500</option><option value="LARGE">Kampanjë e Madhe · €1,500</option></select></label><button class="action-btn" onclick="socialPublishForm()">Publiko</button></div><small id="socialBoostPreview"></small><small id="socialPostQuota"></small></div><button class="btn-top social-mark-read" onclick="markSocialRead()">Shëno të gjitha si të lexuara</button><div id="citizenSocialFeed"></div></div></section></div>
 <div id="careerDebateModal" class="modal-overlay conference-overlay" role="dialog" aria-modal="true" aria-labelledby="careerDebateTitle"><section class="conference-box"><header class="conference-room-header"><strong id="careerDebateTitle">Studioja e debatit</strong><button class="btn-top" onclick="toggleModal('careerDebateModal',false)">Ruaj dhe dil</button></header><div class="conference-body" id="careerDebateBody"></div></section></div>
 <div id="foreignInvitationModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="foreignInvitationTitle"><section class="foreign-invitation-box" id="foreignInvitationBody"></section></div>
 <button id="foreignInvitationReturn" class="btn-top foreign-invitation-return" hidden onclick="returnToForeignInvitation()">← Kthehu te oferta</button>

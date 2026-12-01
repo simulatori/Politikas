@@ -13,7 +13,7 @@ const FULL_ROSTER_NAMES = {
         "Xhelal Sveçla", "Arben Vitia", "Ejup Maqedonci", "Mimoza Kusari-Lila", "Artane Rizvanolli",
         "Arbërie Nagavci", "Hajrulla Çeku", "Faton Peci", "Liburn Aliu", "Rozeta Hajdari",
         "Saranda Bogujevci", "Armend Muja", "Jeta Statovci", "Mefail Bajqinovci", "Fitore Pacolli-Dalipi",
-        "Dimal Basha", "Salih Zyba", "Adnan Rrustemi", "Arbreshë Kryeziu-Hyseni", "Tinka Kurti",
+        "Dimal Basha", "Salih Zyba", "Adnan Rrustemi", "Arbëreshë Kryeziu Hyseni", "Tinka Kurti",
         "Driton Hyseni", "Enver Dugolli", "Fatmire Kollçaku", "Labinotë Demi-Murtezi", "Haki Abazi",
         "Valon Ramadani", "Nijazi Isaku", "Shqipe Mehmeti-Selimi", "Ardian Gola", "Avni Dehari",
         "Besim Muzaqi", "Fjolla Ujkani", "Halil Thaçi", "Mirlinda Tishukaj-Sadiku", "Vendenis Lahu",
@@ -1199,6 +1199,7 @@ function createFreshState(mode = "REALITY_OCT2026", chosenParty = "LVV", customI
 
 function generate120MPs(partiesObj, playerPartyKey) {
     const allMps = [];
+    const usedPersonNames = new Set();
     let seatCounter = 1;
     const order = ["LVV", "PDK", "LDK", "AAK", "MIN_MULTI", "SL"];
     const regions = ["PRISHTINA", "PRIZRENI", "PEJA", "MITROVICA", "GJILANI", "FERIZAJ", "GJAKOVA"];
@@ -1214,13 +1215,15 @@ function generate120MPs(partiesObj, playerPartyKey) {
         const p = partiesObj[pKey];
         if (!p) return;
         const roster = FULL_ROSTER_NAMES[pKey] || [];
+        const personRows=uniquePeople((p.candidates||[]).concat(roster.map(name=>({name})))).filter(r=>!usedPersonNames.has(personIdentity(r.name)));
         for (let i = 0; i < p.seats; i++) {
-            const template = p.candidates[i];
-            const realName = template ? template.name : (roster[i] || (p.short + " Deputeti #" + (i + 1)));
+            const template = personRows[i];
+            const realName = canonicalPersonName(template?.name || (p.short + " Deputeti #" + (i + 1)));
+            usedPersonNames.add(personIdentity(realName));
             const mpGender = null; // No documented gender in the original candidate brochure.
-            const mpRegion = template ? template.region : regions[(seatCounter + i) % regions.length];
-            const mpLoyalty = template ? template.loyalty : (78 + (i % 19));
-            const mpRole = template ? template.role : ("Deputet i Grupit Parlamentar " + p.short);
+            const mpRegion = template?.region || regions[(seatCounter + i) % regions.length];
+            const mpLoyalty = template?.loyalty ?? (78 + (i % 19));
+            const mpRole = template?.role || ("Deputet i Grupit Parlamentar " + p.short);
             const baseTrust = pKey === playerPartyKey ? 80 : (pKey === "MIN_MULTI" ? 66 : 44);
 
             allMps.push({
