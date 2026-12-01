@@ -3,22 +3,24 @@ const liveTVNativeStep=careerDebateStep,liveTVNativeRender=renderCareerDebate,li
  liveTVNativeValidate=validateCareerDebate,liveTVNativeAttach=attachContextDebate,liveTVNativeOpen=openCareerDebate,
  liveTVNativePrepare=prepareLoadedState,liveTVNativeToggle=toggleModal;
 let liveTVClock=null,liveTVOpenId=null,liveTVSaveBlocked=false;
-function liveTVInit(r){
- if(!r||!r.contextEvent||['COMPLETED','CANCELLED'].includes(r.status)||r.liveTV)return;
+function liveTVInit(r,st=state){
+ if(!r||!r.contextEvent||['COMPLETED','CANCELLED'].includes(r.status))return;
+ if(r.liveTV){if(!r.liveTV.bankVersion&&typeof buildAuthoredDebateFrames==='function'&&r.answers.length<5)buildAuthoredDebateFrames(r,st);return;}
  const seed=r.id+'|'+r.createdTurn+'|'+r.snapshot.leader,schedule=liveTVSchedule(seed);
  r.liveTV={version:1,startStep:r.answers.length,seed,schedule,frames:[],basePulse:50,pulse:50,remainingMs:20000,feedback:null,ticker:'LIVE: Studioja pret përgjigjen tuaj.'};
- liveTVBuildFrames(r);
+ liveTVBuildFrames(r,st);
 }
-function liveTVBuildFrames(r){
+function liveTVBuildFrames(r,st=state){
  if(!r.liveTV)return;
+ if(typeof buildAuthoredDebateFrames==='function'&&buildAuthoredDebateFrames(r,st))return;
  for(let step=r.answers.length;step<5;step++){
   const plan=r.contextFrames?.[step]||r.contextEvent;
   r.liveTV.frames[step]={question:plan.question,options:liveTVOptions(plan,r.liveTV.schedule[step])};
  }
 }
-attachContextDebate=function(r,st=state){const ok=liveTVNativeAttach(r,st);if(ok&&r.liveTV){liveTVBuildFrames(r);r.liveTV.remainingMs=20000;}return ok;};
+attachContextDebate=function(r,st=state){const ok=liveTVNativeAttach(r,st);if(ok&&r.liveTV){liveTVBuildFrames(r,st);r.liveTV.remainingMs=20000;}return ok;};
 careerDebateStep=function(r){const step=r.answers.length,frame=r.liveTV?.frames[step];return frame&&step>=r.liveTV.startStep?{...frame,contextEvent:r.contextFrames?.[step]||r.contextEvent}:liveTVNativeStep(r);};
-openCareerDebate=function(id){const r=careerDebate(id);if(r&&['INVITED','ACTIVE'].includes(r.status)&&!r.liveTV){if(!careerCommit(()=>liveTVInit(careerDebate(id))))return false;}liveTVSaveBlocked=false;return liveTVNativeOpen(id);};
+openCareerDebate=function(id){const r=careerDebate(id);if(r&&['INVITED','ACTIVE'].includes(r.status)&&(!r.liveTV||!r.liveTV.bankVersion&&r.answers.length<5)){if(!careerCommit(()=>liveTVInit(careerDebate(id))))return false;}liveTVSaveBlocked=false;return liveTVNativeOpen(id);};
 function liveTVStop(){if(liveTVClock){liveTVTick();clearInterval(liveTVClock.timer);liveTVClock=null;}}
 function liveTVVisible(){return document.visibilityState!=='hidden'&&!!document.getElementById('careerDebateModal')?.classList.contains('show');}
 function liveTVNow(){return typeof performance!=='undefined'?performance.now():Date.now();}
@@ -60,8 +62,8 @@ answerCareerDebate=function(id,step,code){
   current.answers.push({code:choice.code,text:choice.text,turn:state.turnCount,styleId:choice.styleId});
   applyContextDebateStats(choice.stat_changes);
   const tv=current.liveTV,before=tv.pulse;tv.pulse=Math.max(0,Math.min(100,tv.pulse+style.pulse));
-  tv.ticker='LIVE: '+current.snapshot.leader+' '+style.headline+'.';
-  tv.feedback={step,styleId:choice.styleId,reply:style.reply,delta:tv.pulse-before};tv.remainingMs=20000;
+  tv.ticker='LIVE: '+(choice.tickerText||current.snapshot.leader+' '+style.headline+'.');
+  tv.feedback={step,styleId:choice.styleId,reply:choice.moderatorReply||style.reply,delta:tv.pulse-before};tv.remainingMs=20000;
  });
  if(!ok)liveTVSaveBlocked=true;renderCareerDebate(id);return ok;
 };
@@ -76,6 +78,8 @@ renderCareerDebate=function(id){
  liveTVOpenId=id;const e=catalogEscape,tv=r.liveTV,feedback=tv.feedback,active=r.status==='ACTIVE',finished=['COMPLETED','CANCELLED'].includes(r.status),step=r.answers.length;
  let html='<div class="live-tv-top"><span>'+e(r.mediaOutlet||'Studioja e debatit')+'</span><span class="live-tv-badge '+(active?'is-live':'')+'">'+(active?'● LIVE':finished?'PËRFUNDUAR':'NË PRITJE')+'</span></div>';
  html+='<h2>'+e(r.snapshot.leader)+'</h2><p class="live-tv-format">'+e(r.studioFormat||'Debat politik')+' · '+e(CAREER_DEBATE_TOPICS[r.topic].name)+'</p>';
+ const briefing=r.contextFrames?.[Math.min(step,4)]||r.contextEvent;
+ html+='<details class="career-debate-facts"><summary>Konteksti i debatit</summary><p>'+e(briefing?.event?.title||'Tema e diskutimit')+'</p><p>'+e(briefing?.bindings?.facts||r.contextEvent?.bindings?.facts||'')+'</p><p>Mjetet e partisë në përgatitjen e debatit: €'+Number(r.snapshot.partyFunds||0).toLocaleString('sq-AL')+'.</p></details>';
  html+='<div class="live-tv-pulse"><span>Pulsi i Studios</span><strong>'+tv.pulse+'%'+(feedback?'<small class="'+(feedback.delta>=0?'positive':'negative')+'"> '+(feedback.delta>=0?'+':'')+feedback.delta+'%</small>':'')+'</strong></div><div class="live-tv-meter" role="progressbar" aria-label="Pulsi i Studios" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+tv.pulse+'"><i class="'+(feedback?.delta<0?'negative':'positive')+'" style="width:'+tv.pulse+'%;--previous-pulse:'+(feedback?tv.pulse-feedback.delta:tv.pulse)+'%"></i></div>';
  if(finished)html+='<h3>'+(r.status==='CANCELLED'?'Aktualiteti ndryshoi':'Debati përfundoi')+'</h3>'+r.answers.map(a=>'<p>'+e(a.text)+'</p>').join('');
  else if(feedback)html+='<div class="live-tv-feedback" role="status"><p>Moderatorja · '+step+'/5</p><h3>'+e(feedback.reply)+'</h3><blockquote>'+e(r.answers[step-1].text)+'</blockquote><button class="action-btn" onclick="continueLiveTVDebate(\''+e(id)+'\')">'+(step===5?'Përfundo debatin':'Vazhdo')+'</button></div>';
@@ -101,4 +105,4 @@ validateCareerDebate=function(r,st){
  }
  if(tv.basePulse!==50||tv.pulse!==pulse||tv.feedback&&(tv.feedback.step!==r.answers.length-1||tv.feedback.styleId!==r.answers.at(-1)?.styleId)||r.status==='COMPLETED'&&tv.feedback||r.status==='ACTIVE'&&r.answers.length===5&&!tv.feedback)throw Error('Pulsi ose faza e studios është e pavlefshme.');
 };
-prepareLoadedState=function(raw){const st=liveTVNativePrepare(raw);for(const r of careerDB(st)?.debates||[])liveTVInit(r);return st;};
+prepareLoadedState=function(raw){const st=liveTVNativePrepare(raw);for(const r of careerDB(st)?.debates||[])liveTVInit(r,st);return st;};

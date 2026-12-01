@@ -12,3 +12,4 @@
 @media(prefers-reduced-motion:reduce){.live-tv-badge.is-live,.live-tv-meter i{animation:none}.live-tv-countdown i{transition:none}}
 #careerDebateModal .conference-box{background:#122438}
 html[data-performance="light"] .live-tv-badge.is-live,html[data-performance="light"] .live-tv-meter i{animation:none}
+#careerDebateBody .career-debate-facts{padding:8px 10px;margin:10px 0;font-size:.8rem}#careerDebateBody .career-debate-facts summary{min-height:24px;display:list-item;cursor:pointer}#careerDebateBody .career-debate-facts p{font-size:.78rem;line-height:1.55}

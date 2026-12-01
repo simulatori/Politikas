@@ -14,13 +14,5 @@ function liveTVSchedule(seed){
  // A Latin rectangle: a style never occupies the same position twice in five rounds.
  return rows.map(row=>cols.map(col=>pool[(row+col)%6]));
 }
-function liveTVOptions(plan,styles){
- const original=plan.options||[],pragmatic=original.find(o=>o.id==='PRAGMATIC')?.text||original[0]?.text,
- emotional=original.find(o=>o.id==='POPULIST')?.text||pragmatic,
- subject=(typeof CONCISE_PROOF!=='undefined'&&CONCISE_PROOF[plan.definitionId])||'këtë çështje';
- const texts={sulmues:'Kritikët le të paraqesin zgjidhjen e tyre për '+subject+', në vend të akuzave.',
- shmanges:'Për mua, rëndësi ka zgjidhja për qytetarët; për hollësitë do të përgjigjem veçmas.',
- sarkastik:'Për '+subject+' kemi dëgjuar shumë slogane; një zgjidhje do të ishte risi.',
- pragmatik:pragmatic,autokritik:'Duhet ta kisha sqaruar më mirë qëndrimin tim për '+subject+'; do ta paraqes planin më qartë.',emocional:emotional};
- return styles.map(styleId=>{const s=LIVE_TV_STYLES[styleId];return {code:'TV_'+styleId,styleId,label:s.label,text:texts[styleId],stat_changes:{...s.stat_changes}};});
-}
+// Historical frozen options are read from saved frames, never regenerated.
+function liveTVOptions(){throw Error('Banka e pyetjeve të studios nuk është ngarkuar.');}
