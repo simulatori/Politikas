@@ -2,10 +2,14 @@
    Keep CORE_ASSETS aligned with local script dependencies in index.html.
    Cache only this game's static shell. Never cache Auth, Firestore or user saves.
    The next version activates after all windows using the previous version close. */
-const CACHE_VERSION='v143';
+const CACHE_VERSION='v145';
 const CACHE_PREFIX='republika-shell:'+self.registration.scope+':';
 const CACHE_NAME=CACHE_PREFIX+CACHE_VERSION;
 const CORE_ASSETS=[
+    "./social-icons.js",
+    "./social-composer-data.js",
+    "./social-composer.js",
+    "./social-composer.css",
     "./social-engagement-data.js",
     "./social-engagement.js",
     "./party-accessions.js",

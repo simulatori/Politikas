@@ -51,7 +51,7 @@ renderGovernmentSection=function(...args){const host=document.getElementById('go
 switchSubTab=function(prefix,key,...args){if(prefix==='party'&&key==='coalition'&&!playerResponsibilities().parliamentary)return false;if(prefix==='gov'&&!playerResponsibilities().pm&&!(playerResponsibilities().coalition&&key==='cabinet')&&!['CARETAKER','MANDATAR'].includes(playerResponsibilities().id)){showToast('Ky veprim nuk i takon rolit tënd.');return false;}if(prefix==='ass'&&!playerResponsibilities().parliamentary)return false;return responsibilitySubtab(prefix,key,...args);};
 
 const responsibilityNoConfidence=voteNoConfidenceMotion;
-voteNoConfidenceMotion=function(...args){if(!playerResponsibilities().parliamentary){showToast('Votimi i takon deputetëve të zgjedhur.');return false;}return responsibilityNoConfidence(...args);};
+voteNoConfidenceMotion=function(...args){const motion=state.motions.find(m=>m.id===args[0]),aiDue=motion?.partyAI?.cycle===deputyCycleId(state)&&Number.isInteger(motion.partyAI.dueTurn)&&motion.partyAI.dueTurn<=state.turnCount&&motion.status==='PENDING';if(!playerResponsibilities().parliamentary&&!aiDue){showToast('Votimi i takon deputetëve të zgjedhur.');return false;}return responsibilityNoConfidence(...args);};
 
 for(const name of ['openLiveSpeech','chooseLiveSpeech','finishLiveSpeech']){const fn=globalThis[name];globalThis[name]=function(...args){if(!playerResponsibilities().pm){showToast('Adresimi shtetëror i takon Kryeministrit.');return false;}return fn(...args);};}
 

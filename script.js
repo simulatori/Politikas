@@ -3182,7 +3182,7 @@ function voteNoConfidenceMotion(motionId) {
     var motion = state.motions.find(function(m) { return m.id === motionId; });
     if (!motion || motion.type!=='NO_CONFIDENCE' || motion.status!=='PENDING') return false;
     var managedOpposition=!motion.partyAI && typeof oppositionActive==='function' && oppositionActive();
-    if(managedOpposition&&!oppositionMotionReady()){showToast('Kërkohen 61 zotime aktive dhe mbështetje e Qeverisë ≤45%.');return false;}
+    if(managedOpposition&&!oppositionMotionReady()){showToast('Për nisjen kërkohen 40 zotime aktive; miratimi kërkon 61 vota pro.');return false;}
     if(motion.oppositionOwner && (motion.oppositionOwner!==state.playerParty || !oppositionMotionReady())){showToast('Zotimet ose mbështetja e Qeverisë nuk lejojnë mocionin tani.');return false;}
 
     var pro = 0, kunder = 0, abstenim = 0, mungese = 0;
