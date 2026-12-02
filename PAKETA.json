@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-01",
-  "cacheVersion": "v143",
+  "generated": "2026-12-02",
+  "cacheVersion": "v145",
   "files": [
     {
       "file": "agreement-documents.js",
@@ -154,8 +154,8 @@
     },
     {
       "file": "citizen-social-ui.js",
-      "bytes": 3248,
-      "sha256": "6ba0e06622caf988cc7b7d0baa06921af69651f30b964e470f5b2e04c4279e99"
+      "bytes": 3933,
+      "sha256": "efda133c77136b853c4b139cbeed521fe6b564e74a2957fb771920ac449e4c91"
     },
     {
       "file": "citizen-social.css",
@@ -164,8 +164,8 @@
     },
     {
       "file": "citizen-social.js",
-      "bytes": 9612,
-      "sha256": "fa679a930657adbf2929f8ee7030a13cc6556a5aaa1935353ee849b179ddb75d"
+      "bytes": 9805,
+      "sha256": "7ce90a900e301f9bd84e076f6cbdc7754615f22af96498014af4b4316b5447f3"
     },
     {
       "file": "citizen-voices-data.js",
@@ -769,8 +769,8 @@
     },
     {
       "file": "index.html",
-      "bytes": 107900,
-      "sha256": "ad7cde49cc8439808bd042cadce4e68f78240e65e2a60f135a95120aa9319fdb"
+      "bytes": 109615,
+      "sha256": "4fc9ab8a284ee82affba4ae5af5f15ce65f04f2f95e959c0cdaaab6f94e867bf"
     },
     {
       "file": "influence-network.js",
@@ -1044,13 +1044,13 @@
     },
     {
       "file": "opposition-logic.js",
-      "bytes": 17335,
-      "sha256": "a25845729c1fb144eb61e877e93e3fb063611da803db458f2244fd09d2126826"
+      "bytes": 17346,
+      "sha256": "ad2c08225150b94bbd704b9916cfdeea8bec275a386138beef186fd217568a28"
     },
     {
       "file": "paid-political-campaigns.js",
-      "bytes": 15326,
-      "sha256": "b0be5fadf7b67ac00f1668684aaeeb537289c5ea50c7571e804611d6c47f5f79"
+      "bytes": 15716,
+      "sha256": "6c8cad32bf06d40edced892a91f74a577975a8b0b9564fac909fb488b8a67c4e"
     },
     {
       "file": "party-accessions.js",
@@ -1104,8 +1104,8 @@
     },
     {
       "file": "party-strategies.js",
-      "bytes": 21492,
-      "sha256": "ad9bb17ae87fc3bbd43ae19b4fd48fbf38154fd35c0224b1410e6befe8fade65"
+      "bytes": 21842,
+      "sha256": "91667b2b945a3cf0124835b412ca88520b65d619e43ea845d66cd136587d9278"
     },
     {
       "file": "person-identity.js",
@@ -1245,7 +1245,7 @@
     {
       "file": "pwa-registration.js",
       "bytes": 5261,
-      "sha256": "53ee63af228e11f76331d8702384fc78029088010a8ab108f0c77dcaa20e42d5"
+      "sha256": "743a079ea7e936ec471c5cc1dcf0fa22bee2e4bd9297ca553126510359949f12"
     },
     {
       "file": "regular-cabinet.js",
@@ -1259,8 +1259,8 @@
     },
     {
       "file": "release-notes.js",
-      "bytes": 7512,
-      "sha256": "c3cc991ba4968f5bb93e6ba6fcd99fa764d7937b295fe9568121c82677adfa89"
+      "bytes": 4393,
+      "sha256": "a016712e0cac115ca59560ae69fdcec10552c8fefcf06cfd6e06c4e8e79a96d9"
     },
     {
       "file": "responsibility-system.css",
@@ -1269,8 +1269,8 @@
     },
     {
       "file": "responsibility-system.js",
-      "bytes": 19960,
-      "sha256": "79b4b276b0f044d263892971becf453bd6def7f2d727442ca34e7987f75e952f"
+      "bytes": 20181,
+      "sha256": "e5c0891f0f5c22c7d1d2c7d03232a9adb519666d88ce1481cc2193f8a54559d5"
     },
     {
       "file": "responsive-ui.js",
@@ -1289,8 +1289,8 @@
     },
     {
       "file": "script.js",
-      "bytes": 560993,
-      "sha256": "75c4ad2dd6528d1ffa676ff42b26bf9f6c6405db089bd479eb9cc74c5a6c8599"
+      "bytes": 561000,
+      "sha256": "cb923fba34971c44eb4fb3feba376ba674d39ccdb241d102b0618965130b6647"
     },
     {
       "file": "sector-expansion-data.js",
@@ -1324,8 +1324,8 @@
     },
     {
       "file": "service-worker.js",
-      "bytes": 11164,
-      "sha256": "2ff91b8bad7af9639abb691ed83ffda8eeb63de9dcca30a946d1bed4b46073c9"
+      "bytes": 11279,
+      "sha256": "7d6d262fbd0d8a7f9bb6d9f32108430b29f8791d1073d1f8e9adfd38eed56618"
     },
     {
       "file": "shadow-cabinet.js",
@@ -1343,14 +1343,34 @@
       "sha256": "6dfa4488d3b345580b955fdd50a058d663feb4be437490b3136fdc01f2282f73"
     },
     {
+      "file": "social-composer-data.js",
+      "bytes": 33815,
+      "sha256": "36c6a975ee4005f5a454fa30c74f135c41ec89106e377ac86440af6fd27fdf26"
+    },
+    {
+      "file": "social-composer.css",
+      "bytes": 4647,
+      "sha256": "48553795de684b8c7703d67afa184e8f992dbf27a5f4337971697dd1caaecd9f"
+    },
+    {
+      "file": "social-composer.js",
+      "bytes": 11312,
+      "sha256": "ce81875b76f911534e09c63848c115c036651f055a34da75927e96107eeebd12"
+    },
+    {
       "file": "social-engagement-data.js",
-      "bytes": 5496,
-      "sha256": "31494d01e1c3b0d6833edbdb0a7b71ae998065aff2a8d6354576ad1baba4a7bc"
+      "bytes": 7313,
+      "sha256": "2539a98552f145ab6f5c91e9c7fd263d87b38518562fc83c029a805c7129d7db"
     },
     {
       "file": "social-engagement.js",
       "bytes": 12289,
       "sha256": "6f3bfde10b86fa2ae3fee3db22524208c8ea3894e699fd3c5661bc629c2ffa6f"
+    },
+    {
+      "file": "social-icons.js",
+      "bytes": 2967,
+      "sha256": "53c94ccf75695b84241decd6379f4069e91dfb6f252c6f40798abb762ec5265d"
     },
     {
       "file": "social-policy-ui.js",

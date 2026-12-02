@@ -27,11 +27,12 @@ function socialApply(delta,key){
 }
 function socialCommit(change){if(!state||_voteInProgress||hasOpenElectionProcess())return false;const ok=lifeCommit(()=>{migrateCitizenSocial(state);const d=citizenSocialDB();if(d.owner!==state.playerParty)throw Error('Feed-i i përket një partie tjetër.');socialReset(d);change(d);},false);if(ok)renderCitizenSocial();return ok;}
 function socialOutcome(tone){const crisis=!!contextEventManager.select(state)?.category?.includes('CRISIS');return tone==='SULMUES'?(state.governance.credibility>=65&&!crisis?3:-2):tone==='POPULLIST'?(crisis?-1:2):tone==='FALENDERUES'?1:2;}
-function publishCitizenSocial(text,tone,boost='NONE'){return socialCommit(d=>{
+function publishCitizenSocial(text,tone,boost='NONE',proposal=null){return socialCommit(d=>{
  if(!Object.hasOwn(SOCIAL_TONES,tone))throw Error('Zgjidh tonin e postimit.');text=String(text||'').trim();if(text.length>280)throw Error('Postimi mund të ketë deri 280 shkronja.');if(d.posts>=2)throw Error('Mund të publikosh dy herë në javë.');
  if(!text){const plan=GenerateDebateQuestion(state),topic=plan?.event?.title||'prioritetet e qytetarëve';text=({INFORMUES:'Do të publikoj hapat e propozuar për '+topic+'.',SULMUES:'Kritikët duhet të japin zgjidhje konkrete për '+topic+'.',POPULLIST:'Zëri i qytetarëve do të jetë në qendër të çdo angazhimi tim.',FALENDERUES:'Faleminderit qytetarëve që na përcjellin shqetësimet dhe propozimet e tyre.'})[tone];}
  const id='social:'+state.playerParty+':'+(++d.counter),source={key:id,title:socialSubject(text),tone};
  const row={id,owner:state.playerParty,turn:state.turnCount,kind:'Status',name:state.parties[state.playerParty].leader,role:politicalPlayerRole().label,text,tone,likes:10+electionSeed(id)%251,comments:socialReactions(source,3)};
+ if(proposal){const prepared=prepareSocialComposerPost(proposal,text,tone,id);row.composerSource=prepared.meta;row.replyTopic=prepared.replyTopic;row.comments=prepared.comments;}
  const promotion=buySocialBoost(boost,id);expandPromotedPost(row,promotion);row.actual=socialApply(socialOutcome(tone)*SOCIAL_BOOST_PLANS[boost].effect,id);d.posts++;d.feed.unshift(row);d.feed=d.feed.slice(0,60);
  });}
 function replyCitizenSocial(postId,commentId,style){return socialCommit(d=>{
