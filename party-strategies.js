@@ -76,12 +76,17 @@ function validatePartyStrategies(st){
 validateLoadedState=function(st){aiValidate(st);validatePartyStrategies(st);return st;};
 
 /* Parliamentary opponents initiate scrutiny even when the player has no seat. */
+function partyAIConfidenceSeats(){
+ const blocked=specialBlockedSeats(state),pledges=new Set(oppositionPledges().map(p=>p.seat));
+ return state.mps.filter(m=>!blocked.has(m.seatNumber)&&(!state.coalitionParties.includes(m.party)||pledges.has(m.seatNumber)));
+}
 function partyAICheckConfidence(party,turn){
  if(!partyAIGovernmentActive(state)||partyAISilenced(state,party)||!state.assemblyConstituted||!state.speakerElected||!state.mps.some(m=>m.party===party))return null;
- const blocked=specialBlockedSeats(state),signers=state.mps.filter(m=>!state.coalitionParties.includes(m.party)&&!blocked.has(m.seatNumber));
- if(signers.length<40||state.approval>50||state.approval>45&&turn-(state.governance?.partyCareer?.startTurn??1)<12)return null;
+ const signers=partyAIConfidenceSeats(),defectors=signers.filter(m=>state.coalitionParties.includes(m.party)).length;
+ // Active coalition pledges are a parliamentary trigger, independent of opinion polls.
+ if(signers.length<40||!defectors&&(state.approval>50||state.approval>45&&turn-(state.governance?.partyCareer?.startTurn??1)<12))return null;
  const recent=state.motions.some(m=>m.type==='NO_CONFIDENCE'&&(m.status==='PENDING'&&(!m.partyAI||m.partyAI.cycle===deputyCycleId(state))||turn-(m.week??turn)<12));if(recent)return null;
- const id=partyAIMotion(party,'NO_CONFIDENCE',deputyCycleId(state)+':review:'+Math.floor(turn/12));if(id){const m=state.motions.find(m=>m.id===id);m.partyAI.signatures=signers.map(m=>m.seatNumber);m.partyAI.dueTurn=turn+1;m.desc='Opozita ka mbledhur '+signers.length+' nënshkrime për shqyrtim. Miratimi kërkon 61 vota; rezultati varet nga qëndrimi i deputetëve.';addMediaNews('Kuvendi','Opozita dorëzon mocion mosbesimi', 'NEUTRAL',m.desc);}return id;
+ const id=partyAIMotion(party,'NO_CONFIDENCE',deputyCycleId(state)+':review:'+Math.floor(turn/12));if(id){const m=state.motions.find(m=>m.id===id);m.partyAI.signatures=signers.map(m=>m.seatNumber);m.partyAI.dueTurn=turn+1;m.desc='Opozita ka mbledhur '+signers.length+' nënshkrime për shqyrtim, përfshirë '+defectors+' zotime aktive nga koalicioni. Miratimi kërkon 61 vota.';addMediaNews('Kuvendi','Opozita dorëzon mocion mosbesimi', 'NEUTRAL',m.desc);}return id;
 }
 let partyAIMotionTimer=null;
 function schedulePartyAIMotion(){if(partyAIMotionTimer!==null)return;partyAIMotionTimer=setTimeout(()=>{partyAIMotionTimer=null;if(weeklyProcessing||weeklyVisualBusy||state.pendingVote||hasOpenElectionProcess()||urgentInterfaceBusy()||document.querySelector('.modal-overlay.show,dialog[open]')||!document.getElementById('startScreen')?.classList.contains('hidden'))return;const m=state.motions.find(m=>m.partyAI?.dueTurn<=state.turnCount&&m.type==='NO_CONFIDENCE'&&m.status==='PENDING'&&m.partyAI.cycle===deputyCycleId(state));if(m)voteNoConfidenceMotion(m.id);},0);}
