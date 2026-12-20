@@ -59,8 +59,8 @@ function worldAttentionUrgentMarkup(row){
  if(row.worldType==='CASE')return '<div class="urgent-world-detail">'+worldCaseMarkup(state,row.record).replace(/<h3>[\s\S]*?<\/h3>/,'').replace('<p>'+lifeUIEscape(WORLD_CASE_DEFS[row.record.kind].text)+'</p>','')+lifeUIButton(lifeUIEscape('openWorldAttention('+JSON.stringify(row.key)+')'),'Hap dosjen e plotë')+'</div>';
  if(row.worldType==='HOST')return worldEventHistoryMarkup(state,row.record.id)+lifeUIButton(lifeUIEscape('openWorldAttention('+JSON.stringify(row.key)+')'),'Hap organizimin dhe infrastrukturën');
  const o=row.record;
- return (o.kind==='HOST'?'<p>Kandidatura nuk paraqitet automatikisht dhe nuk zbriten para nga ky njoftim.</p>':worldSources(o.kind,state).filter(s=>s.id===o.source).map(s=>'<p><strong>Burimi:</strong> '+lifeUIEscape(s.label)+'</p>').join('')+'<p>Hapja e shqyrtimit përdor një bllok kohe. Pagesa për ndërhyrjen kryhet vetëm pasi zgjedh opsionin.</p>')+
-  lifeUIButton(lifeUIEscape('openWorldAttention('+JSON.stringify(row.key)+')'),o.kind==='HOST'?'Shih organizimin dhe kërkesat':'Shqyrto këtë rast · 1 kohë',!agendaExecutive(state));
+ return (o.kind==='HOST'?'<p>Kandidatura nuk paraqitet automatikisht dhe nuk zbriten para nga ky njoftim.</p>':worldSources(o.kind,state).filter(s=>s.id===o.source).map(s=>'<p><strong>Burimi:</strong> '+lifeUIEscape(s.label)+'</p>').join('')+'<p>Pagesa për ndërhyrjen kryhet vetëm pasi zgjedh opsionin.</p>')+
+  lifeUIButton(lifeUIEscape('openWorldAttention('+JSON.stringify(row.key)+')'),o.kind==='HOST'?'Shih organizimin dhe kërkesat':'Shqyrto këtë rast',!agendaExecutive(state));
 }
 function openWorldAttention(key){
  const row=worldAttentionRows(state).find(r=>r.key===key);if(!row||urgentInterfaceBusy())return false;

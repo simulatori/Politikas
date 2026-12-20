@@ -24,9 +24,9 @@
          Pas ndryshimit të logos/kodit, rrit CACHE_VERSION te service-worker.js.
          manifest.json është JSON: komentet/instruksionet mbahen këtu, jo brenda tij.
          Instalimi kërkon HTTPS në publikim; localhost punon për testim. -->
-    <link rel="stylesheet" href="style.css?v=82">
-    <link rel="stylesheet" href="executive-desk.css?v=82">
-    <link rel="stylesheet" href="political-life.css?v=88">
+    <link rel="stylesheet" href="style.css?v=84">
+    <link rel="stylesheet" href="executive-desk.css?v=168">
+    <link rel="stylesheet" href="political-life.css">
     <link rel="stylesheet" href="societal-dynamics.css?v=84">
 <link rel="stylesheet" href="world-opportunities.css">
 <link rel="stylesheet" href="dynamic-conference.css">
@@ -46,14 +46,15 @@
 <link rel="stylesheet" href="citizen-social.css">
 <link rel="stylesheet" href="leak-risk.css">
 <link rel="stylesheet" href="broadcast-layout.css">
+<link rel="stylesheet" href="press-room.css">
 <link rel="stylesheet" href="party-advisers.css">
 <link rel="stylesheet" href="social-accessions.css">
 <link rel="stylesheet" href="social-composer.css">
 </head>
 <body>
 <dialog id="releaseNotesDialog" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesDescription">
- <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v145 · 2 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Çka është shtuar dhe përmirësuar që nga pakoja e fundit e publikimit, v143.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
- <div class="release-notes-body"><p class="release-notes-hint">Rrjeti Social, aderimet, këshilltarët dhe përmirësimet e reja. Hap kartelat për hollësitë.</p><div id="releaseNotesGroups"></div></div>
+ <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v190 · 20 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Harta e re dhe ndryshimet e fundit në lojë.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
+ <div class="release-notes-body"><p class="release-notes-hint">Hap kartelat për hollësitë.</p><div id="releaseNotesGroups"></div></div>
  <footer class="release-notes-footer"><p>Ky njoftim shfaqet vetëm një herë në këtë shfletues.</p><button type="button" id="releaseNotesContinue" data-release-notes-dismiss>E pashë · Vazhdo</button></footer>
 </dialog>
 <aside id="pwaUpdateNotice" hidden role="status" style="position:fixed;bottom:12px;left:12px;right:12px;z-index:100000;padding:12px;background:#14243b;color:#fff;border:1px solid #d8b465;border-radius:12px;max-height:40dvh;overflow:auto">
@@ -86,7 +87,7 @@
         
         <div class="start-footer">
             <span class="start-tag" data-legislature-label>Legjislatura XI</span>
-            <span class="start-tag">Loja v145</span>
+            <span class="start-tag">Loja v190</span>
         </div>
     </div>
     <div class="start-content start-auth-step" id="startAuthStep" hidden aria-labelledby="startAuthTitle">
@@ -153,7 +154,7 @@
         <button type="button" class="action-btn" onclick="document.getElementById('localBackupFile').click()">Ngarko kopjen JSON</button>
         <input type="file" id="localBackupFile" accept=".json,application/json" hidden onchange="importLocalGameBackup(this)">
         <section class="card" aria-labelledby="pwaUpdateTitle">
-            <p id="pwaVersion">Loja v145</p>
+            <p id="pwaVersion">Loja v190</p>
             <h3 id="pwaUpdateTitle">Versioni i lojës dhe përditësimet</h3>
             <p id="pwaUpdateStatus" role="status" aria-live="polite">Përditësimet kontrollohen kur hapet loja online. Ruajtjet lokale ruhen veçmas nga cache-i.</p>
             <button type="button" class="action-btn" onclick="window.republikaPWA?.check()">Kontrollo përditësimet</button>
@@ -189,6 +190,7 @@
             <div class="card-title" id="votingModalTitle" style="font-size: 1.1rem; color: var(--accent-gold);">🏛️ Votimi në Kuvend</div>
         </div>
         <p id="votingModalDesc" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Duke numëruar votat e 120 deputetëve...</p>
+        <div id="voteHall"></div>
         <div class="grid-2" style="gap: 10px; margin-bottom: 20px;">
             <div class="card" style="margin-bottom: 0; text-align:center;">
                 <div style="font-size: 0.75rem; color: var(--text-muted);">🟢 Vota PRO</div>
@@ -249,7 +251,7 @@
             <div class="ks-crest">🇽🇰</div>
             <div class="brand-title">
                 <h1>REPUBLIKA</h1>
-                <span>v4.8 VisionOS</span>
+                <span>v190</span>
             </div>
         </div>
         
@@ -316,7 +318,8 @@
                 <div class="header-controls">
                     <button class="btn-top" id="socialHUDButton" onclick="openCitizenSocial()"><svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11a8 8 0 0 1-8 8H7l-5 3 1.5-6A8 8 0 1 1 21 11Z"/></svg> Rrjeti Social <span id="socialHUDBadge" class="social-notice-badge" hidden></span></button>
                     <div class="badge-info" id="dateDisplay">Tetor 2026 • Java 1</div>
-                    <div class="header-action-grid" role="group" aria-label="Veprimet e shpejta">
+                    <button type="button" class="btn-top office-tools-toggle" aria-controls="quickHeaderActions" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')==='true'?'false':'true')">Mjetet dhe ruajtjet</button>
+                    <div id="quickHeaderActions" class="header-action-grid" role="group" aria-label="Veprimet e shpejta">
                     <button class="btn-top" onclick="switchMainTab('tab-dashboard'); switchSubTab('dash', 'inbox', document.querySelectorAll('#tab-dashboard .sub-pill')[1])" id="inboxTopBtn" style="border-color:var(--accent-gold);">📥 Kërkesat</button>
                     <button class="btn-top" onclick="switchMainTab('tab-dashboard'); switchSubTab('dash', 'calendar', document.querySelectorAll('#tab-dashboard .sub-pill')[2])" id="calendarTopBtn">📅 Kalendari</button>
                     <button class="btn-top" id="leakRiskHUD" onclick="openLeakRiskPanel()">Rreziku i Rrjedhjes: 0%</button>
@@ -584,6 +587,9 @@
 
             <!-- ZHVILLIMI SHTETËROR -->
             <section id="tab-development" class="tab-view" aria-label="Zhvillimi shtetëror">
+                    <section class="card" id="municipalCooperation"></section>
+                    <button type="button" id="developmentAlerts" hidden onclick="showDevelopmentAlerts()"></button>
+                    <section id="municipalAtlas" aria-label="Harta e zhvillimit komunal"></section>
                     <section class="card" id="municipalGrantsPanel"></section><section class="card" id="winterEnergyPanel"></section><section class="card" id="governanceFieldsPanel"></section><section class="card" id="livingStatePanel"></section><section class="card" id="highwayRoutesPanel"></section><div id="developmentPanelContainer"></div>
                 </section>
 
@@ -690,7 +696,7 @@
                         <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">
                             Kliko mbi secilën ulëse për të parë profilin e deputetit të zgjedhur, historikun e votimeve dhe për të biseduar me të.
                         </p>
-                        <div class="seats-grid" id="parliamentSeats"></div>
+                        <div class="assembly-hall" id="parliamentSeats"></div>
                         <div class="parliament-legend" id="parliamentLegend"></div>
                     </div>
 
@@ -797,31 +803,30 @@
                 <div style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:10px;">
                     <button id="productionQuickAccess" class="action-btn" onclick="openProductionResources()">🏭 Prodhimi dhe Resurset</button>
                 </div>
-                <div class="sub-nav">
-                    <button class="sub-pill active" onclick="switchSubTab('gov', 'cabinet', this)">💼 Kabineti & Ministrat</button>
+                <div class="sub-nav" aria-label="Seksionet e Qeverisë" role="navigation">
+                    <button class="sub-pill active" onclick="switchSubTab('gov', 'cabinet', this)" data-gov-section="cabinet" data-gov-group="Kabineti" aria-controls="gov-cabinet">Ministrat</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov', 'meeting', this)" data-gov-section="meeting" data-gov-group="Kabineti" aria-controls="gov-meeting">Mbledhja e Qeverisë</button>
+                    <button id="personnelTab" class="sub-pill" onclick="openPersonnelRegistry()" data-gov-section="personnel" data-gov-group="Kabineti" aria-controls="gov-personnel">Regjistri i kuadrove</button>
+                    <button class="sub-pill" id="governmentFieldsTab" onclick="switchSubTab('gov','fields',this)" data-gov-section="fields" data-gov-group="Kabineti" aria-controls="gov-fields">Fushat e qeverisjes</button>
+                    <button class="sub-pill" id="governmentFiscalTab" onclick="switchSubTab('gov', 'fiscal', this)" data-gov-section="fiscal" data-gov-group="Ekonomia" aria-controls="gov-fiscal">Buxheti dhe financat</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov', 'macro', this)" data-gov-section="macro" data-gov-group="Ekonomia" aria-controls="gov-macro">Makroekonomia</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov', 'trade', this);renderBilateralTrade()" data-gov-section="trade" data-gov-group="Ekonomia" aria-controls="gov-trade">Tregtia</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','unions',this);renderUnions()" data-gov-section="unions" data-gov-group="Ekonomia" aria-controls="gov-unions">Sindikatat dhe grevat</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','investments',this);renderForeignInvestments()" data-gov-section="investments" data-gov-group="Investimet" aria-controls="gov-investments">Investitorët e huaj · IHD</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','enterprises',this);renderStateEnterprises()" data-gov-section="enterprises" data-gov-group="Investimet" aria-controls="gov-enterprises">Ndërmarrjet publike</button>
+                    <button id="sovereignFundTab" class="sub-pill" onclick="openSovereignFund()" data-gov-section="sovereign" data-gov-group="Investimet" aria-controls="gov-sovereign">AKP dhe Fondi Sovran</button>
+                    <button class="sub-pill" id="simulationTab" onclick="switchSubTab('gov','simulation',this);renderSimulationPanels()" data-gov-section="simulation" data-gov-group="Investimet" aria-controls="gov-simulation">Qeverisja strategjike</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','implementation',this);renderLawImplementation()" data-gov-section="implementation" data-gov-group="Mbikëqyrja" aria-controls="gov-implementation">Zbatimi i ligjeve</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','justice',this);renderJusticeReform()" data-gov-section="justice" data-gov-group="Mbikëqyrja" aria-controls="gov-justice">Reforma në drejtësi</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','survival',this);renderSurvivalCrises()" data-gov-section="survival" data-gov-group="Mbikëqyrja" aria-controls="gov-survival">Tenderët dhe auditimi i veteranëve</button>
+                    <button class="sub-pill" onclick="switchMainTab('tab-government');switchSubTab('gov','rtk',this);renderRTK()" data-gov-section="rtk" data-gov-group="Mbikëqyrja" aria-controls="gov-rtk">RTK dhe media publike</button>
+                    <button id="energyInquiryTab" class="sub-pill" onclick="openEnergyInquiry()" data-gov-section="energyinquiry" data-gov-group="Mbikëqyrja" aria-controls="gov-energyinquiry">Komisioni i rrymës</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','war',this);renderSecurityOps()" data-gov-section="war" data-gov-group="Siguria" aria-controls="gov-war">Dhoma e operacioneve</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','intelligence',this);renderSecurityOps()" data-gov-section="intelligence" data-gov-group="Siguria" aria-controls="gov-intelligence">Inteligjenca</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','securitycrises',this);renderSecurityCrises()" data-gov-section="securitycrises" data-gov-group="Siguria" aria-controls="gov-securitycrises">Tensionet në veri dhe kufi</button>
                     <button class="sub-pill" onclick="switchSubTab('gov', 'sectors', this)">🏗️ Reformat Sektoriale</button>
-                    
-                    <button class="sub-pill" onclick="switchSubTab('gov', 'meeting', this)">🗂️ Mbledhja e Qeverisë</button>
-                    <button class="sub-pill" onclick="switchSubTab('gov', 'macro', this)">💶 Makroekonomia</button>
-                    <button class="sub-pill" id="governmentFiscalTab" onclick="switchSubTab('gov', 'fiscal', this)">📊 Buxheti & Ekonomia</button>
-                    <button class="sub-pill" id="simulationTab" onclick="switchSubTab('gov','simulation',this);renderSimulationPanels()">🧭 Qeverisja Strategjike</button>
-                    <button class="sub-pill" onclick="switchSubTab('gov', 'trade', this);renderBilateralTrade()">Tregtia</button>
-                    <button class="sub-pill" onclick="switchSubTab('gov','war',this);renderSecurityOps()">War Room</button>
-                    <button class="sub-pill" onclick="switchSubTab('gov','intelligence',this);renderSecurityOps()">Inteligjenca</button>
-                    <button class="sub-pill" onclick="switchSubTab('gov','investments',this);renderForeignInvestments()">Mega-Projektet · IHD</button>
-                    <button class="sub-pill" onclick="switchSubTab('gov','enterprises',this);renderStateEnterprises()">🏢 Ndërmarrjet Publike</button>
-                <button class="sub-pill" onclick="switchSubTab('gov','implementation',this);renderLawImplementation()">Zbatimi i Ligjeve</button>
-                <button class="sub-pill" onclick="switchSubTab('gov','unions',this);renderUnions()">Sindikatat dhe Grevat</button>
-                <button class="sub-pill" onclick="switchSubTab('gov','justice',this);renderJusticeReform()">Reforma në Drejtësi</button>
-                <button class="sub-pill" onclick="switchSubTab('gov','survival',this);renderSurvivalCrises()">Tenderët dhe Auditimi i Veteranëve</button>
-                <button class="sub-pill" onclick="switchSubTab('gov','highway',this);renderHighwayProject()">Autostrada</button>
-                <button class="sub-pill" onclick="switchMainTab('tab-government');switchSubTab('gov','rtk',this);renderRTK()">RTK &amp; Media Publike</button>
-                <button id="energyInquiryTab" class="sub-pill" onclick="openEnergyInquiry()">Komisioni i Rrym?s</button>
-                <button id="sovereignFundTab" class="sub-pill" onclick="openSovereignFund()">AKP &amp; Fondi Sovran</button>
-                <button id="personnelTab" class="sub-pill" onclick="openPersonnelRegistry()">Regjistri i Kuadrove</button>
-                <button class="sub-pill" onclick="switchSubTab('gov','securitycrises',this);renderSecurityCrises()">Tensionet në Veri/Kufi</button>
-                <button class="sub-pill" id="productionTab" onclick="switchSubTab('gov','production',this)">Prodhimi dhe Resurset</button>
-                <button class="sub-pill" id="governmentFieldsTab" onclick="switchSubTab('gov','fields',this)">Fushat e Qeverisjes</button>
+                    <button class="sub-pill" onclick="switchSubTab('gov','highway',this);renderHighwayProject()">Autostrada</button>
+                    <button class="sub-pill" id="productionTab" onclick="switchSubTab('gov','production',this)">Prodhimi dhe Resurset</button>
                 </div>
 
                 <div id="gov-personnel" class="sub-content" style="display:none;"><section id="personnelRegistryPanel" class="card"></section></div>
@@ -835,15 +840,25 @@
                 <div id="gov-cabinet" class="sub-content">
                     <section id="ministerPerformancePanel" class="card" hidden></section>
                     <section id="mediaBombStatus" class="card" hidden></section>
-                    <div class="card">
+                    <div class="card cabinet-directory">
                         <div class="card-header">
-                            <div class="card-title">💼 Kabineti Qeveritar dhe Takimet e Brendshme</div>
+                            <div class="card-title">Kabineti qeveritar</div>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                <button class="action-btn btn-gold" onclick="openInternalGovMeetingModal('DEPUTY_PMS')">🤝 Takim me Zv. Kryeministrat</button>
-                                <button class="action-btn" onclick="openInternalGovMeetingModal('TASK_FORCE')">⚡ Mblidh Grupin Ndërministror</button>
+                                <button class="action-btn btn-gold" onclick="openInternalGovMeetingModal('DEPUTY_PMS')">Takim me zv.kryeministrat</button>
+                                <button class="action-btn" onclick="openInternalGovMeetingModal('TASK_FORCE')">Grupi ndërministror</button>
                             </div>
                         </div>
-                        <div class="grid-2" id="ministriesGrid"></div>
+                        <div class="cabinet-tools">
+                            <input id="cabinetQuery" type="search" placeholder="Ministri, dikasteri ose partia" aria-label="Kërko në kabinet" oninput="filterCabinetRoster()">
+                            <select id="cabinetFilter" aria-label="Filtro ministritë" onchange="filterCabinetRoster()">
+                                <option value="">Të gjitha ministritë</option>
+                                <option value="attention">Për shqyrtim</option>
+                                <option value="projects">Me projekte aktive</option>
+                                <option value="empty">Pa fonde të lira</option>
+                            </select>
+                            <output id="cabinetCount" aria-live="polite"></output>
+                        </div>
+                        <div class="cabinet-roster" id="ministriesGrid"></div>
                     </div>
                 </div>
 
@@ -876,6 +891,7 @@
 
                 <div id="gov-simulation" class="sub-content" style="display:none;"><div id="strategicSimulationPanel"></div></div>
                 <div id="gov-fiscal" class="sub-content" style="display:none;">
+                    <section id="monthlyFinance" aria-label="Pasqyra mujore e financave"></section>
                     <section id="imfCrisisPanel" class="card"></section>
                     <section id="informalEconomyPanel" class="card"></section>
                     <div id="fiscalPanelContainer"></div>
@@ -1054,13 +1070,26 @@
 <script src="constituent-session.js" defer></script>
 <script src="election-access.js" defer></script>
 <script src="deputy-mandates.js" defer></script>
+<script src="assembly-hall.js" defer></script>
 <script src="international-diplomacy.js" defer></script>
 <script src="agreement-documents.js" defer></script>
 <script src="diplomatic-report.js" defer></script>
 <script src="meeting-visuals.js" defer></script>
 <script src="state-calendar.js" defer></script>
 <script src="municipal-development.js" defer></script>
+<script src="municipal-cooperation.js" defer></script>
 <script src="state-development.js" defer></script>
+<script src="municipality-shapes.js" defer></script>
+<script src="settlement-data.js" defer></script>
+<script src="settlement-routes.js" defer></script>
+<script src="tender-court.js" defer></script>
+<script src="tender-oversight.js" defer></script>
+<script src="contractors.js" defer></script>
+<script src="project-clearance.js" defer></script>
+<script src="rail-network.js" defer></script>
+<script src="rail-workspace.js" defer></script>
+<script src="highway-atlas.js" defer></script>
+<script src="municipal-atlas.js" defer></script>
 <script src="catalog-view.js" defer></script>
 <script src="urgent-situations.js" defer></script>
 <script src="election-preparation.js" defer></script>
@@ -1070,6 +1099,7 @@
 <script src="presidency.js" defer></script>
 <script src="economic-pilot.js" defer></script>
 <script src="public-finance.js" defer></script>
+<script src="monthly-finance.js" defer></script>
 <script src="finance-extension.js" defer></script>
 <script src="weekly-agenda.js" defer></script>
 <script src="law-negotiations.js" defer></script>
@@ -1083,6 +1113,9 @@
 <script src="foreign-investments-legacy.js" defer></script>
 <script src="investor-database.js" defer></script>
 <script src="foreign-investments.js" defer></script>
+<script src="investor-accounts.js" defer></script>
+<script src="investor-expansion.js" defer></script>
+<script src="investment-center.js" defer></script>
 <script src="sector-management.js" defer></script>
 <script src="sector-expansion-data.js" defer></script>
 <script src="sector-expansion.js" defer></script>
@@ -1127,6 +1160,7 @@
 <script src="veterans-audit.js" defer></script>
 <script src="veterans-budget.js" defer></script>
 <script src="survival-crises-ui.js" defer></script>
+<script src="cabinet-overview.js" defer></script>
 <script src="cabinet-management.js" defer></script>
 <script src="institutional-conflicts.js" defer></script>
 <script src="diaspora-mobilization.js" defer></script>
@@ -1188,6 +1222,7 @@
 <script src="economic-forecast.js" defer></script>
 <script src="influence-network.js" defer></script>
 <script src="strategic-simulation.js" defer></script>
+<script src="pm-summary.js" defer></script>
 <script src="executive-desk.js" defer></script>
 <script src="political-life.js" defer></script>
 <script src="political-life-ui.js" defer></script>
@@ -1226,6 +1261,8 @@
 <script src="dynamic-conference-data.js" defer></script>
 <script src="dynamic-conference-sources.js" defer></script>
 <script src="dynamic-conference.js" defer></script>
+<script src="press-room.js" defer></script>
+<script src="press-scene.js" defer></script>
 <script src="dynamic-conference-ui.js" defer></script>
 <script src="live-speech-data.js" defer></script>
 <script src="live-speech.js" defer></script>
@@ -1235,6 +1272,7 @@
 <script src="ministry-envelopes.js" defer></script>
 <script src="contextual-meetings.js" defer></script>
 <script src="conference-language.js" defer></script>
+<script src="cabinet-session.js" defer></script>
 <script src="regular-cabinet.js" defer></script>
 <script src="cooperation-data.js" defer></script>
 <script src="cooperation.js" defer></script>
@@ -1280,6 +1318,7 @@
 <script src="live-tv-debate-data.js" defer></script>
 <script src="live-tv-debate.js" defer></script>
 <script src="debate-questions-data.js" defer></script>
+<script src="media-actions.js" defer></script>
 <script src="debate-question-bank.js" defer></script>
 <script src="citizen-social.js" defer></script>
 <script src="social-icons.js" defer></script>
@@ -1300,6 +1339,11 @@
 <script src="social-engagement.js" defer></script>
 <script src="social-composer-data.js" defer></script>
 <script src="social-composer.js" defer></script>
+<script src="governance-clarity.js" defer></script>
+<script src="industrial-parks.js" defer></script>
+<script src="regional-competition.js" defer></script>
+<script src="factory-crises.js" defer></script>
+<script src="living-standard.js" defer></script>
 <script type="module">
     // Dynamic CDN imports keep guest play working even when Firebase cannot load.
     try {
@@ -1340,7 +1384,7 @@
 <dialog id="energyInquiryDialog" class="government-scandal-dialog" aria-labelledby="energyInquiryTitle"><div id="energyInquiryContent"></div></dialog>
 <div id="dynamicConferenceModal" class="modal-overlay conference-overlay" role="dialog" aria-modal="true" aria-labelledby="dynamicConferenceTitle">
  <section class="conference-box" tabindex="-1"><div class="conference-flash" aria-hidden="true"></div>
-  <header class="conference-room-header"><div class="conference-seal" aria-hidden="true">✦</div><div><strong id="dynamicConferenceTitle">Republika e Kosovës</strong><small>Qendra e mediave · Ambient i simuluar</small></div><button type="button" id="dynamicConferenceClose" onclick="closeDynamicConference()" aria-label="Mbyll dhe vazhdo konferencën më vonë">Më vonë ✕</button></header>
+  <header class="conference-room-header"><div class="conference-seal" aria-hidden="true"></div><div><strong id="dynamicConferenceTitle">Konferencë për media</strong><small>Republika e Kosovës</small></div><button type="button" id="dynamicConferenceClose" onclick="closeDynamicConference()" aria-label="Mbyll dhe vazhdo konferencën më vonë">×</button></header>
   <div class="conference-room-light" aria-hidden="true"></div><div id="dynamicConferenceBody" class="conference-body"></div>
  </section>
 </div>

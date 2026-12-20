@@ -30,7 +30,7 @@ function resolveStreetProtest(id,action,revision){
 function processStreetProtestsWeek(turn){
     var db=state.streetProtests;if(!db)return false;if(turn!==state.turnCount)throw Error('Ora e protestave nuk përputhet me kalendarin.');if(db.lastTurn>=turn)return false;if(db.lastTurn+1!==turn)throw Error('Protestat kërkojnë javë të njëpasnjëshme.');
     var p=activeStreetProtest(state);if(p && turn>p.dueTurn)applyStreetProtestResolution(p,'IGNORE');
-    if(!activeStreetProtest(state) && turn>=db.cooldownUntil){var output=state.economicPilot?.output,basket=householdBasketMeasurement(state);if(Number.isFinite(output) && output<70 || state.gdpGrowth< -3 || basket.status==='ready' && basket.value>115)createStreetProtest('Presioni ekonomik është rritur: '+(Number.isFinite(output)?'indeksi i prodhimit '+output.toFixed(1)+'. ':'')+'Rritja ekonomike: '+state.gdpGrowth.toFixed(1)+'%.','sec_econ',null);}
+    if(!activeStreetProtest(state) && turn>=db.cooldownUntil){var output=state.economicPilot?.output,basket=householdBasketMeasurement(state),families=livingPressure(state,turn-1);if(families.protest || Number.isFinite(output) && output<70 || state.gdpGrowth< -3 || basket.status==='ready' && basket.value>115)createStreetProtest(families.protest?'Deficit i vazhduesh\u00ebm n\u00eb '+families.affected.length+' nga pes\u00eb buxhetet familjare t\u00eb simuluara.':'Presioni ekonomik është rritur: '+(Number.isFinite(output)?'indeksi i prodhimit '+output.toFixed(1)+'. ':'')+'Rritja ekonomike: '+state.gdpGrowth.toFixed(1)+'%.','sec_econ',null);}
     db.lastTurn=turn;validateStreetProtests(state);return true;
 }
 function validateStreetProtests(st){

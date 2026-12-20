@@ -84,7 +84,11 @@ function transportLicence(st){return st.laws.find(l=>l.transportLicence&&l.statu
 function transportFlightReady(st){return st.transportFleets?.airport.level>=2&&!!transportLicence(st)&&st.diplomacy.EU.score>60&&st.diplomacy.USA.score>60&&!foreignFundingBlocked(st)&&!securityIPABlocked(st);}
 function fleetUtilization(st,type){
     if(type==='plane')return transportFlightReady(st)?1:0;
-    if(['passenger','freight'].includes(type))return fieldStrength(st,'sec_rail','rail')>0?Math.min(1.8,.6+fieldStrength(st,'sec_rail','rail')*.15):0;
+    if(['passenger','freight'].includes(type)){
+        const strength=fieldStrength(st,'sec_rail','rail');
+        // Same per-link game bonus as roads. Funding, fuel and the rail cap still apply.
+        return strength>0?Math.min(1.8,.6+strength*.15+railServiceCount(st,type)*.05):0;
+    }
     const roads=fieldStrength(st,'sec_roads','maintenance'),urban=fieldStrength(st,'sec_env','urbanisation'),routes=routeRows(st).filter(r=>r.status==='COMPLETED'&&(typeof commissionOpen!=='function'||commissionOpen(st,'ROUTE|'+r.id))).length;
     return Math.min(2,1+roads*.08+urban*.08+routes*.05);
 }
@@ -104,6 +108,7 @@ function proposeAviationLicence(){return transportCommit(()=>{
 });}
 function processTransportFiscal(turn){
     const db=state.transportFleets,result={paidB:0,unpaidB:0,revenueB:0};if(!Number.isInteger(turn)||turn!==state.turnCount)throw Error('Operimi i flotës lejohet vetëm për javën aktuale.');if(!db||turn<=db.lastTurn||db.history.some(h=>h.turn===turn))return result;db.lastTurn=turn;
+    advanceRailWorks(state,turn);
     const ap=db.airport.project;if(ap&&turn>ap.startTurn&&!municipalCapitalBlocked(state)&&!municipalAusterity(state)&&++ap.elapsed>=ap.weeks){db.airport.level=ap.target;db.airport.completed=db.airport.completed||[];db.airport.completed.push({...ap,completedTurn:turn});db.airport.project=null;}
     const rows=[];
     for(const p of db.purchases){if(turn<=p.turn)continue;const v=fleetVariant(state,p),utilization=fleetUtilization(state,p.type),requiredB=fiscalRound(v.operatingB*p.count),payment=productionPay(requiredB,'Operimi i flotës: '+p.id),ratio=requiredB?payment.paidB/requiredB:1,revenueB=fiscalRound(v.revenueB*p.count*utilization*ratio);
@@ -116,6 +121,7 @@ function fleetPreview(type){const level=Number(document.getElementById('fleet-mo
 function renderTransportFleets(){
     const el=document.getElementById('transportFleetsPanel');if(!el||!state.transportFleets)return;const db=state.transportFleets,allowed=agendaExecutive(),last=db.history.at(-1);
     el.innerHTML='<h2>Transporti dhe Flotat</h2><div class="population-grid"><div>Të hyra · java e fundit<strong>'+enterpriseMoney(last?.revenueB||0)+'</strong></div><div>Operimi · java e fundit<strong>'+enterpriseMoney(last?.paidB||0)+'</strong></div><div>Bilanci neto<strong>'+enterpriseMoney((last?.revenueB||0)-(last?.paidB||0))+'</strong></div></div><div class="fleet-grid">'+Object.entries(FLEET_TYPES).map(([id,d])=>'<article class="card fleet-card"><div class="fleet-illustration" aria-hidden="true">'+d.icon+'</div><h3>'+d.name+'</h3><p>'+(id==='plane'?(transportFlightReady(state)?'Fluturimet janë aktive.':'Kërkon aeroport ≥2, ligjin e aviacionit, BE/SHBA >60 dhe mungesë sanksionesh.'):['passenger','freight'].includes(id)?(fleetUtilization(state,id)>0?'Shinat e financuara janë funksionale.':'Pa reforma hekurudhore të financuara, trenat qëndrojnë pa të hyra.'):'Të hyrat varen nga rrugët, autostradat dhe urbanizimi.')+'</p><label>Modeli<select id="fleet-model-'+id+'" onchange="fleetPreview(\''+id+'\')">'+d.variants.map((v,i)=>'<option value="'+i+'">'+v.name+'</option>').join('')+'</select></label><label>Sasia (numri i mjeteve)<select id="fleet-count-'+id+'" onchange="fleetPreview(\''+id+'\')">'+[1,5,10,20].map(n=>'<option>'+n+'</option>').join('')+'</select></label><p id="fleet-quote-'+id+'"></p><button class="action-btn" '+(!allowed?'disabled':'')+' data-fleet-buy onclick="buyFleet(\''+id+'\',document.getElementById(\'fleet-model-'+id+'\').value,document.getElementById(\'fleet-count-'+id+'\').value)">Bli flotën</button>'+db.purchases.filter(p=>p.type===id).map(p=>'<div class="production-asset"><strong>'+p.count+' × '+d.variants[p.level].name+'</strong>'+(d.variants[p.level+1]?'<button class="btn-top" '+(!allowed?'disabled':'')+' onclick="upgradeFleet(\''+p.id+'\')">Modernizo · '+enterpriseMoney((d.variants[p.level+1].costB-d.variants[p.level].costB)*p.count)+'</button>':'<p>Modeli maksimal</p>')+'</div>').join('')+'</article>').join('')+'</div><article class="card"><h3>🛫 Aeroporti · Niveli '+db.airport.level+'/3</h3>'+(db.airport.project?'<progress max="8" value="'+db.airport.project.elapsed+'"></progress><p>'+db.airport.project.elapsed+'/8 javë</p>':db.airport.level<3?'<button class="action-btn" '+(!allowed?'disabled':'')+' onclick="upgradeAirport()">Zgjero aeroportin · '+enterpriseMoney(.08*(db.airport.level+1))+' · 8 javë</button>':'')+'<button class="action-btn" '+(!allowed?'disabled':'')+' onclick="proposeAviationLicence()">Propozo Ligjin e Aviacionit</button><button class="btn-top" onclick="switchMainTab(\'tab-sectors\');openSectorManagement(\'sec_rail\')">Investo në Rrjetin Hekurudhor</button></article>';
+    el.insertAdjacentHTML('afterbegin',railWorkspace(state));
     Object.keys(FLEET_TYPES).forEach(fleetPreview);
     const fiscal=(state.fiscalHistory||[]).find(h=>h.week===last?.turn&&h.year===state.year);if(fiscal&&typeof el.insertAdjacentHTML==='function')el.insertAdjacentHTML('afterbegin','<p class="card">Bilanci i Transportit paraqitet veçmas nga buxheti i gjithë shtetit. Java '+last.turn+': shteti '+fleetMoney(fiscal.revenues-fiscal.expenses)+' neto; Transporti '+fleetMoney(last.revenueB-last.paidB)+' neto. Shpenzimet e ministrive dhe sektorëve të tjerë vazhdojnë veçmas.</p>');
 }
@@ -135,7 +141,7 @@ function workspaceBack(button){
     const modal=button?.closest('dialog,.modal-overlay,[role="dialog"]');
     if(modal){if(modal.id==='sectorManagementModal'){closeSectorManagement();return;}if(state.pendingVote&&modal.id==='votingModal'){skipVotingAnimation();finishVotingProcess();return;}if(modal.open&&typeof modal.close==='function')modal.close();else modal.classList.remove('show');return;}
     const current=workspaceSnapshot();let previous;while(workspaceHistory.length){previous=workspaceHistory.pop();if(JSON.stringify(previous)!==JSON.stringify(current))break;previous=null;}
-    workspaceReplaying=true;try{switchMainTab(previous?.tab||'tab-dashboard');if(previous?.sub){const parts=previous.sub.split('-'),pill=document.querySelector('#'+previous.tab+' [onclick*="\''+parts.slice(1).join('-')+'\'"]');if(pill)switchSubTab(parts[0],parts.slice(1).join('-'),pill);}}finally{workspaceReplaying=false;}
+    workspaceReplaying=true;try{switchMainTab(previous?.tab||'tab-dashboard');if(previous?.sub){const parts=previous.sub.split('-'),pill=parts[0]==='gov'?document.querySelector('#tab-government [data-gov-section="'+parts.slice(1).join('-')+'"]'):document.querySelector('#'+previous.tab+' [onclick*="\''+parts.slice(1).join('-')+'\'"]');if(pill)switchSubTab(parts[0],parts.slice(1).join('-'),pill);}}finally{workspaceReplaying=false;}
 }
 function workspaceEnhanceBack(){
     if(typeof document.createElement!=='function')return;
@@ -172,6 +178,7 @@ renderProductionResources=function(){productionRenderBase58();const row=state.pr
 
 function validateTransportWorkspace(st){
     const db=st.transportFleets;if(!db)return;const bad=()=>{throw Error('Regjistri i flotave ose i buxhetit vjetor është i pavlefshëm.');},int=(n,min=0,max=st.turnCount)=>Number.isInteger(n)&&n>=min&&n<=max,near=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-8;
+    validateRailLines(st);
     function receipt(id,turn,cost,source,type='CAPITAL_PAYMENT'){if(!cost){if(id!==null)bad();return;}const r=st.publicFinance.ledger.find(r=>r.id===id);if(!r||r.turn!==turn||r.type!==type||r.source!==source||!near(r.amountB,type==='REVENUE'||type==='TRANSFER'?cost:-cost))bad();}
     if(db.version!==1||!int(db.lastTurn)||!Array.isArray(db.purchases)||db.counter!==db.purchases.length||!Array.isArray(db.upgrades)||!Array.isArray(db.history)||db.history.length>48||!db.airport||!int(db.airport.level,1,3))bad();
     const levels={};db.purchases.forEach((p,i)=>{if(p.purchaseUnitB!==undefined&&p.purchaseUnitB!==FLEET_TYPES[p.type]?.variants[p.originalLevel]?.costB)bad();if(p.id!=='fleet:'+i||!FLEET_TYPES[p.type]||!int(p.originalLevel,0,FLEET_TYPES[p.type].variants.length-1)||![1,5,10,20].includes(p.count)||!int(p.turn)||!near(p.costB,(p.purchaseUnitB??FLEET_LEGACY_RATES[p.type].variants[p.originalLevel].costB)*p.count))bad();receipt(p.paymentId,p.turn,p.costB,'Blerje flote: '+p.type);levels[p.id]=p.originalLevel;});
