@@ -2,12 +2,20 @@
    funding, migration or lifecycle: all actions remain in their owning modules. */
 function stateDevelopmentRecords(st){
     var seen=new Set(),records=[];
+    const openings=new Map();
+    for(const r of st.governmentCatalog?.commissioning?.records||[])if(r.kind==='BUILD')openings.set(r.key,r);
     function include(p,source,municipalityId,index){
         if(!p || typeof p!=='object' || p.status==='AVAILABLE')return;
         var reference=source==='municipal' && (p.catalogProjectId||p.developmentProjectId||p.projectId);
         var key=String(reference || p.id || p.projectId || source+':'+(municipalityId||'national')+':'+index);
         if(seen.has(key))return;seen.add(key);
-        records.push({key:key,project:p,source:source,municipalityId:p.municipalityId||municipalityId||''});
+        const record={key:key,project:p,source:source,municipalityId:p.municipalityId||municipalityId||''};
+        if(p.roadPlan)record.endpoints=[...new Set(settlementTrace(p.roadPlan.ids).map(point=>point.city))];
+        if(source==='sector-management'&&p.status==='COMPLETED'){
+            const opening=openings.get('BUILD|'+p.id);
+            if(opening)record.opening=opening;
+        }
+        records.push(record);
     }
     // Canonical records take precedence over references in older municipal lists.
     (st.governmentCatalog?.projects||[]).forEach(function(p,i){include(p,'catalog','',i);});
@@ -23,6 +31,8 @@ function stateDevelopmentRecords(st){
             startTurn:s.startedTurn,completedTurn:s.completedTurn,fundingSource:'Financimi i reformës ekzistuese; nuk kryhet pagesë nga kjo listë.'},'sector-reform','',i);
     });
     (st.municipalities||[]).forEach(function(m){(m.projects||[]).forEach(function(p,i){include(p,'municipal',m.id,i);});});
+    for(const r of st.highwayProject?.routes||[])records.push(highwayDevelopmentRecord(st,r));
+    for(const p of st.transportFleets?.railLines||[])records.push(railDevelopmentRecord(st,p));
     return records;
 }
 function stateDevelopmentGroup(p){
@@ -38,26 +48,103 @@ function stateDevelopmentSummary(st){
     return {records:rows,total:rows.length,active:counts.ACTIVE,completed:counts.COMPLETED,cancelled:counts.CANCELLED,other:counts.OTHER};
 }
 function stateDevelopmentStatus(p){
+    if(p.routeStatus)return p.routeStatus;
     return ({IN_PROGRESS:'Në zbatim',PLANNED:'I planifikuar',PROPOSED:'I propozuar',REVIEW:'Në shqyrtim',DEFERRED:'I shtyrë',REJECTED:'I refuzuar',APPROVED:'I miratuar',FUNDED:'I financuar, ende pa nisur',ACTIVE:'Në zbatim',DELAYED:'I vonuar',COMPLETED:'I përfunduar',CANCELLED:'I anuluar'})[p.status] || p.status || 'Status i paregjistruar';
 }
 function stateDevelopmentDate(turn,fallback){return Number.isInteger(turn)?diplomaticDate(turn):fallback||'Nuk është regjistruar';}
+function developmentBlocked({project:p,view,opening}){
+    if(opening)return opening.status==='FAILED'||(opening.status==='PREPARING'&&!!opening.reason);
+    return stateDevelopmentGroup(p)==='ACTIVE'&&!!(p.status==='DELAYED'||p.delayReason||['FAILED','REPAIR','BLOCKED'].includes(view?.phase));
+}
+function developmentAlert(st,record){
+    const {view,project}=record;
+    if(record.opening){
+        const opening=record.opening,pending=opening.status==='READY';
+        if(!pending&&!developmentBlocked(record))return null;
+        return {opening,pending,reason:pending?'Ndërtimi përfundoi. Pritet vendimi për hapjen.':opening.reason||'Hapja dështoi. Kontrollo kushtet për shërbim.'};
+    }
+    const route=view?.r||view?.p;
+    if(!route){
+        if(!developmentBlocked(record))return null;
+        return {reason:project.delayReason||'Projekti është shënuar si i vonuar.'};
+    }
+    if(!route.paymentId&&route.status!=='BUILDING')return null;
+    const due=reviewDeadline(route)+route.weeks;
+    const late=route.status==='BUILDING'&&st.turnCount>due?st.turnCount-due:0;
+    const pending=view.phase==='READY';
+    if(!late&&!pending&&!developmentBlocked(record)&&!(view.phase==='PREPARING'&&view.reason))return null;
+    const reason=view.reason||({READY:'Punimet përfunduan. Pritet vendimi për hapjen.',REPAIR:'Shërbimi kërkon riparim.'})[view.phase]||(late?'Afati fillestar ka kaluar.':view.label);
+    return {reason,due,late,pending,route};
+}
+function developmentAlertMarkup(alert,ledger){
+    if(!alert)return '';
+    const e=catalogEscape,{route,reason,due,late,pending}=alert;
+    let details='';
+    if(alert.opening){
+        const o=alert.opening;
+        if(o.status==='READY'||(o.status==='FAILED'&&!o.receiptId))details+='<span>Përgatitja e shërbimit · '+e(enterpriseMoney(o.setupB))+' · '+o.requiredWeeks+' javë të financuara</span>';
+        if(agendaExecutive(state))details+='<button type="button" class="btn-top" data-opening="'+e(o.id)+'" onclick="showDevelopmentOpening(this.dataset.opening)">Kontrollo kushtet e hapjes</button>';
+    }
+    if(route){
+        const receipt=ledger.get(route.paymentId),builder=ROUTE_BIDS[route.bid]?.name;
+        const paid=Number.isFinite(receipt?.amountB)&&receipt.amountB<=0?enterpriseMoney(-receipt.amountB):'Pa dëshmi në regjistër';
+        if(Number.isInteger(due))details+='<span>Afati fillestar · '+e(diplomaticDate(due))+(late?' · '+late+' javë vonesë':'')+'</span>';
+        if(builder)details+='<span>Kontraktori · '+e(builder)+'</span>';
+        details+='<span>Pagesa e kontratës · '+e(paid)+'</span>';
+    }
+    return '<div class="dev-alert'+(pending?' dev-ready':'')+'"><strong>'+e(reason)+'</strong>'+details+'</div>';
+}
+function showDevelopmentOpening(id){
+    if(!agendaExecutive(state))return;
+    const row=state.governmentCatalog?.commissioning?.records?.find(r=>r.kind==='BUILD'&&r.id===id);
+    if(!row||!['READY','FAILED','PREPARING'].includes(row.status)||!openSectorManagement(row.sector))return;
+    const card=Array.from(document.querySelectorAll('#sectorManagementModal [data-commission]')).find(el=>el.dataset.commission===id);
+    if(card){
+        card.tabIndex=-1;
+        card.focus({preventScroll:true});
+        card.scrollIntoView({block:'center',behavior:'instant'});
+    }
+}
+function showDevelopmentAlerts(){
+    const status=document.getElementById('developmentStatusFilter');
+    document.getElementById('developmentCityFilter').value='';
+    status.value='ATTENTION';
+    stateDevelopmentProjectList();
+    status.focus({preventScroll:true});
+    revealWorkspaceTarget(status.closest('.candidate-filters'));
+}
 function stateDevelopmentProjectList(){
     renderMunicipalEducation();
     var e=catalogEscape,rows=stateDevelopmentRecords(state),city=document.getElementById('developmentCityFilter')?.value||'',status=document.getElementById('developmentStatusFilter')?.value||'';
     var host=document.getElementById('developmentProjectList');if(!host)return;
-    var visible=rows.filter(function(r){return (!city || (city==='NATIONAL'?!r.municipalityId:r.municipalityId===city)) && (!status || r.project.status===status);});
+    const alerts=new Map(),shortcut=document.getElementById('developmentAlerts');
+    for(const row of rows){
+        const alert=developmentAlert(state,row);
+        if(alert)alerts.set(row,alert);
+    }
+    if(shortcut){
+        shortcut.hidden=!alerts.size;
+        shortcut.textContent=(alerts.size===1?'1 projekt kërkon':alerts.size+' projekte kërkojnë')+' vëmendje · Shiko në regjistër ›';
+    }
+    const ledger=new Map();
+    if(alerts.size)for(const entry of state.publicFinance?.ledger||[])ledger.set(entry.id,entry);
+    var visible=rows.filter(function(r){return (!city || (r.endpoints?r.endpoints.includes(city):city==='NATIONAL'?!r.municipalityId:r.municipalityId===city)) && (!status || (status==='ATTENTION'?alerts.has(r):status==='ALL_ACTIVE'?stateDevelopmentGroup(r.project)==='ACTIVE':r.project.status===status));});
+    if(status==='ATTENTION')visible.sort((a,b)=>(alerts.get(b).late||0)-(alerts.get(a).late||0));
     host.innerHTML=visible.map(function(r){
+        const notice=developmentAlertMarkup(alerts.get(r),ledger);
+        if(r.source==='rail')return '<article class="candidate-card" data-development-id="'+e(r.key)+'">'+railButton(r.view)+notice+'</article>';
+        if(r.source==='highway')return '<article class="candidate-card" data-development-id="'+e(r.key)+'"><h4>Autostradë</h4>'+highwayListButton(r.view)+notice+'</article>';
         var p=r.project,m=state.municipalities.find(function(m){return m.id===r.municipalityId;}),progress=Number.isFinite(p.progress)?clamp(p.progress,0,100):null,cost=Number.isFinite(p.costB)?p.costB*1000:p.costM;
         var start=p.startTurn??p.startWeek??(p.status==='IN_PROGRESS'?p.createdWeek:undefined),completed=p.completedTurn??p.completedWeek;
         var category=(typeof MUNICIPAL_14_SECTORS!=='undefined' && MUNICIPAL_14_SECTORS[p.field]?.name) || state.stateSectors.find(function(s){return s.id===(p.sector||p.sectorId);})?.name || p.type || p.field;
         var action=r.source==='development' && p.status==='PROPOSED'?'<button class="action-btn btn-gold" onclick="openDevelopmentProjectModal('+e(JSON.stringify(p.id))+')">Plotëso dhe nis draftin</button>':'';
-        return '<article class="candidate-card" data-development-id="'+e(r.key)+'"><h4>'+e(p.title||p.name||'Projekt pa titull')+'</h4><p>'+e(m?m.name:r.municipalityId||'Projekt shtetëror pa komunë të përcaktuar')+' · <strong>'+e(r.source==='development' && p.status==='PROPOSED'?'Draft — ende pa financim':stateDevelopmentStatus(p))+'</strong></p>'+action+(progress!==null?'<progress max="100" value="'+progress+'"></progress><p>Progresi: '+progress.toFixed(0)+'%</p>':'')+'<p>Kostoja: '+(Number.isFinite(cost)?'€'+cost.toFixed(2)+'M':'Nuk është regjistruar')+'<br>Nisja: '+e(stateDevelopmentDate(start,p.startDate))+(stateDevelopmentGroup(p)==='COMPLETED'?'<br>Përfundimi: '+e(stateDevelopmentDate(completed,p.completedDate)):'')+'</p><details><summary>Detajet e projektit</summary><p>'+e(p.desc||p.description||'Nuk ka përshkrim shtesë të regjistruar.')+'</p><p>Identifikuesi: '+e(p.id||p.projectId||'Pa identifikues në ruajtjen e vjetër')+(category?'<br>Kategoria: '+e(category):'')+'<br>Regjistrimi: '+e(stateDevelopmentDate(p.createdTurn??p.createdWeek,p.createdDate))+(p.fundingSource?'<br>Financimi: '+e(p.fundingSource):'')+'</p>'+(p.history||[]).map(function(h){return '<p>'+e(h.date||stateDevelopmentDate(h.turn))+' · '+e(h.note||h.text||stateDevelopmentStatus(h))+'</p>';}).join('')+(p.municipal14?'<button class="btn-top" onclick="openMunicipalProject14('+e(JSON.stringify(p.id))+')">Hap projektin komunal</button>':'')+'</details></article>';
+        return '<article class="candidate-card" data-development-id="'+e(r.key)+'"><h4>'+e(p.title||p.name||'Projekt pa titull')+'</h4><p>'+e(m?m.name:r.municipalityId||'Projekt shtetëror pa komunë të përcaktuar')+' · <strong>'+e(r.opening?commissioningStatusLabel(r.opening):r.source==='development' && p.status==='PROPOSED'?'Draft — ende pa financim':stateDevelopmentStatus(p))+'</strong></p>'+notice+action+(r.source!=='sector-reform'&&['ACTIVE','COMPLETED'].includes(stateDevelopmentGroup(p))?works3DButton(r.key):'')+(progress!==null?'<progress max="100" value="'+progress+'"></progress><p>Progresi: '+progress.toFixed(0)+'%</p>':'')+'<p>Kostoja: '+(Number.isFinite(cost)?'€'+cost.toFixed(2)+'M':'Nuk është regjistruar')+'<br>Nisja: '+e(stateDevelopmentDate(start,p.startDate))+(stateDevelopmentGroup(p)==='COMPLETED'?'<br>Përfundimi: '+e(stateDevelopmentDate(completed,p.completedDate)):'')+'</p><details><summary>Detajet e projektit</summary><p>'+e(p.desc||p.description||'Nuk ka përshkrim shtesë të regjistruar.')+'</p><p>Identifikuesi: '+e(p.id||p.projectId||'Pa identifikues në ruajtjen e vjetër')+(category?'<br>Kategoria: '+e(category):'')+'<br>Regjistrimi: '+e(stateDevelopmentDate(p.createdTurn??p.createdWeek,p.createdDate))+(p.fundingSource?'<br>Financimi: '+e(p.fundingSource):'')+'</p>'+(p.history||[]).map(function(h){return '<p>'+e(h.date||stateDevelopmentDate(h.turn))+' · '+e(h.note||h.text||stateDevelopmentStatus(h))+'</p>';}).join('')+(p.municipal14?'<button class="btn-top" onclick="openMunicipalProject14('+e(JSON.stringify(p.id))+')">Hap projektin komunal</button>':'')+'</details></article>';
     }).join('') || '<p>'+(rows.length?'Nuk ka projekte me këta filtra.':'Nuk ka projekte të regjistruara. Projektet ende të papropozuara në katalog nuk përfshihen në statistika.')+'</p>';
     polishDevelopmentSurface(host);
 }
 function stateDevelopmentFilters(){
     var rows=stateDevelopmentRecords(state),e=catalogEscape,city=document.getElementById('developmentCityFilter')?.value||'',status=document.getElementById('developmentStatusFilter')?.value||'';
-    return '<div class="candidate-filters"><label>Qyteti ose komuna<select id="developmentCityFilter" onchange="stateDevelopmentProjectList()"><option value="">Të gjitha komunat</option><option value="NATIONAL" '+(city==='NATIONAL'?'selected':'')+'>Pa komunë të përcaktuar</option>'+state.municipalities.map(function(m){return '<option value="'+e(m.id)+'" '+(city===m.id?'selected':'')+'>'+e(m.name)+'</option>';}).join('')+'</select></label><label>Statusi<select id="developmentStatusFilter" onchange="stateDevelopmentProjectList()"><option value="">Të gjitha statuset</option>'+[...new Set(rows.map(function(r){return r.project.status;}).filter(Boolean))].map(function(s){return '<option value="'+e(s)+'" '+(s===status?'selected':'')+'>'+e(stateDevelopmentStatus({status:s}))+'</option>';}).join('')+'</select></label></div><div id="developmentProjectList" class="grid-2"></div>';
+    return '<div class="candidate-filters"><label>Qyteti ose komuna<select id="developmentCityFilter" onchange="stateDevelopmentProjectList()"><option value="">Të gjitha komunat</option><option value="NATIONAL" '+(city==='NATIONAL'?'selected':'')+'>Pa komunë të përcaktuar</option>'+state.municipalities.map(function(m){return '<option value="'+e(m.id)+'" '+(city===m.id?'selected':'')+'>'+e(m.name)+'</option>';}).join('')+'</select></label><label>Statusi<select id="developmentStatusFilter" onchange="stateDevelopmentProjectList()"><option value="">Të gjitha statuset</option><option value="ATTENTION" '+(status==='ATTENTION'?'selected':'')+'>Kërkojnë vëmendje</option><option value="ALL_ACTIVE" '+(status==='ALL_ACTIVE'?'selected':'')+'>Të gjitha projektet aktive</option>'+[...new Set(rows.map(function(r){return r.project.status;}).filter(Boolean))].map(function(s){return '<option value="'+e(s)+'" '+(s===status?'selected':'')+'>'+e(stateDevelopmentStatus({status:s}))+'</option>';}).join('')+'</select></label></div><div id="developmentProjectList" class="grid-2"></div>';
 }
 function openStateDevelopment(){switchMainTab('tab-development');}
 

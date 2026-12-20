@@ -1938,6 +1938,11 @@ function migrateStateForDataFoundation(st) {
 function prepareLoadedState(rawState) {
     // Work on a detached copy: a failed validation/migration cannot damage the active game.
     var loaded = JSON.parse(JSON.stringify(rawState));
+    // Legacy finance must exist before extension validators inspect its ledger.
+    // An existing (even invalid) ledger is never replaced or silently repaired.
+    if(loaded?.publicFinance===undefined&&Array.isArray(loaded?.ministries)&&loaded?.parties)migratePublicFinance(loaded);
+    // Energy and procurement validators inspect the catalogue before the general migrations.
+    if(loaded?.parties&&loaded.governmentCatalog===undefined)migrateGovernmentCatalog(loaded);
     if(loaded?.parties){migrateGovernmentCrises(loaded);migrateGovernanceFields(loaded);}
     // Extend old sector snapshots before validating their now-expanded key set.
     if(loaded?.sectorManagement&&loaded.sectorManagement.expansion===undefined)migrateSectorExpansion(loaded);
@@ -2045,6 +2050,8 @@ function migrateExistingEffects(st) {
 }
 
 function validateLoadedState(st) {
+    if(st?.developmentProjects?.some(p=>p?.roadPlan!==undefined))validateSettlementRoads(st);
+    if(typeof validateGovernanceClarity==='function'&&st?.parties&&st?.governance)validateGovernanceClarity(st);
     validateProductionResources(st);
     validateGovernanceFields(st);
     validateLivingState(st);
@@ -2948,16 +2955,24 @@ function formalizeGovernmentVote() {
 
     var pro = 0, kunder = 0, abstenim = 0, mungese = 0;
 
+    var publicBallots=[];
+    function cast(mp,vote){
+        publicBallots.push({seatNumber:mp.seatNumber,vote:vote});
+        if(vote==='pro')pro++;
+        else if(vote==='kunder')kunder++;
+        else if(vote==='abstenim')abstenim++;
+        else mungese++;
+    }
     state.mps.forEach(function(mp) {
         var inCoal = state.coalitionParties.includes(mp.party);
         if (inCoal) {
-            if (mp.rebelRisk && Math.random() < 0.1) abstenim++;
-            else pro++;
+            if (mp.rebelRisk && Math.random() < 0.1) cast(mp,'abstenim');
+            else cast(mp,'pro');
         } else {
-            if (mp.promisedVoteNext) pro++;
-            else if (Math.random() < 0.2) mungese++;
-            else if (Math.random() < 0.1) abstenim++;
-            else kunder++;
+            if (mp.promisedVoteNext) cast(mp,'pro');
+            else if (Math.random() < 0.2) cast(mp,'mungese');
+            else if (Math.random() < 0.1) cast(mp,'abstenim');
+            else cast(mp,'kunder');
         }
     });
 
@@ -2971,6 +2986,7 @@ function formalizeGovernmentVote() {
 
     startVotingAnimation("🏛️ Seanca për Zgjedhjen e Qeverisë", "Mandatari: " + state.parties[state.mandatar].leader + " (" + state.parties[state.mandatar].short + ")", {
         pro: pro, kunder: kunder, abstenim: abstenim, mungese: mungese, resultHtml: resHtml,
+        ballots:publicBallots,
         governmentContext:{kind:'GOVERNMENT',approved:passed,title:'Zgjedhja e Qeverisë',required:61,primeMinister:agendaExecutive(state)}
     }, function() {
         if (passed) {
@@ -3188,32 +3204,40 @@ function voteNoConfidenceMotion(motionId) {
     var pro = 0, kunder = 0, abstenim = 0, mungese = 0;
     var myPartyIsOpposition = !state.coalitionParties.includes(state.playerParty);
 
+    var publicBallots=[];
+    function cast(mp,vote){
+        publicBallots.push({seatNumber:mp.seatNumber,vote:vote});
+        if(vote==='pro')pro++;
+        else if(vote==='kunder')kunder++;
+        else if(vote==='abstenim')abstenim++;
+        else mungese++;
+    }
     state.mps.forEach(function(mp) {
-        if(motion.partyAI){if(specialBlockedSeats(state).has(mp.seatNumber)){mungese++;return;}if(oppositionPledges().some(p=>p.seat===mp.seatNumber)||!state.coalitionParties.includes(mp.party)||state.approval<=30&&mp.rebelRisk&&(mp.loyalty||50)<60)pro++;else kunder++;return;}
-        if(motion.lifeNetwork){if(lifeNoConfidenceVote(mp,state))pro++;else kunder++;return;}
-        if(motion.coalitionBlackmailId){if(coalitionBlackmailMotionVote(motion,mp))pro++;else kunder++;return;}
-        if(motion.veteransBudgetMotion){if(!state.coalitionParties.includes(mp.party)||specialBlockedSeats(state).has(mp.seatNumber))pro++;else kunder++;return;}
-        if(motion.northCrisisId){if(northMotionSupport(motion,mp,state))pro++;else kunder++;return;}
-        if(managedOpposition||motion.oppositionOwner){if(oppositionSecureSeats().has(mp.seatNumber))pro++;else kunder++;return;}
+        if(motion.partyAI){if(specialBlockedSeats(state).has(mp.seatNumber)){cast(mp,'mungese');return;}if(oppositionPledges().some(p=>p.seat===mp.seatNumber)||!state.coalitionParties.includes(mp.party)||state.approval<=30&&mp.rebelRisk&&(mp.loyalty||50)<60)cast(mp,'pro');else cast(mp,'kunder');return;}
+        if(motion.lifeNetwork){if(lifeNoConfidenceVote(mp,state))cast(mp,'pro');else cast(mp,'kunder');return;}
+        if(motion.coalitionBlackmailId){if(coalitionBlackmailMotionVote(motion,mp))cast(mp,'pro');else cast(mp,'kunder');return;}
+        if(motion.veteransBudgetMotion){if(!state.coalitionParties.includes(mp.party)||specialBlockedSeats(state).has(mp.seatNumber))cast(mp,'pro');else cast(mp,'kunder');return;}
+        if(motion.northCrisisId){if(northMotionSupport(motion,mp,state))cast(mp,'pro');else cast(mp,'kunder');return;}
+        if(managedOpposition||motion.oppositionOwner){if(oppositionSecureSeats().has(mp.seatNumber))cast(mp,'pro');else cast(mp,'kunder');return;}
         var inCoalition = state.coalitionParties.includes(mp.party);
         if (myPartyIsOpposition) {
             if (!inCoalition) {
-                if (Math.random() < 0.85) pro++;
-                else if (Math.random() < 0.5) abstenim++;
-                else mungese++;
+                if (Math.random() < 0.85) cast(mp,'pro');
+                else if (Math.random() < 0.5) cast(mp,'abstenim');
+                else cast(mp,'mungese');
             } else {
-                if (mp.rebelRisk && Math.random() < 0.15) pro++;
-                else if (Math.random() < 0.9) kunder++;
-                else abstenim++;
+                if (mp.rebelRisk && Math.random() < 0.15) cast(mp,'pro');
+                else if (Math.random() < 0.9) cast(mp,'kunder');
+                else cast(mp,'abstenim');
             }
         } else {
             if (inCoalition) {
-                if (Math.random() < 0.9) pro++;
-                else abstenim++;
+                if (Math.random() < 0.9) cast(mp,'pro');
+                else cast(mp,'abstenim');
             } else {
-                if (Math.random() < 0.7) kunder++;
-                else if (Math.random() < 0.5) abstenim++;
-                else mungese++;
+                if (Math.random() < 0.7) cast(mp,'kunder');
+                else if (Math.random() < 0.5) cast(mp,'abstenim');
+                else cast(mp,'mungese');
             }
         }
     });
@@ -3230,6 +3254,7 @@ function voteNoConfidenceMotion(motionId) {
 
     startVotingAnimation("⚡ Mocioni i Mosbesimit", motion.title, {
         pro: pro, kunder: kunder, abstenim: abstenim, mungese: mungese, resultHtml: resHtml,
+        ballots:publicBallots,
         governmentContext:{kind:'CONFIDENCE',approved:passed,title:motion.title,required:61,primeMinister:agendaExecutive(state),opposition:managedOpposition}
     }, function() {
         if(managedOpposition)motion.oppositionOwner=state.playerParty;
@@ -4726,25 +4751,12 @@ function renderAssemblySection() {
     var speakerEl = document.getElementById("speakerNameBadge");
     if (speakerEl) speakerEl.textContent = "Kryetar/e: " + constituentSpeakerLabel(state);
 
-    var grid = document.getElementById("parliamentSeats");
-    if (grid) {
-        grid.innerHTML = state.mps.map(function(mp, idx) {
-            var p = state.parties[mp.party];
-            return '<div class="seat-dot ' + (mp.rebelRisk ? 'rebel' : '') + '" style="background:' + (p ? p.color : '#64748b') + ';" onclick="openMpProfile(' + idx + ')" title="#' + mp.seatNumber + ' ' + electoralEscape(candidateDisplayName(mp)) + ' (' + (p ? p.short : '') + ')"></div>';
-        }).join("");
-    }
-
-    var legend = document.getElementById("parliamentLegend");
-    if (legend) {
-        legend.innerHTML = Object.values(state.parties).map(function(p) {
-            return '<div class="legend-item"><div class="legend-color" style="background:' + p.color + ';"></div><span>' + p.short + ': <strong>' + p.seats + '</strong></span></div>';
-        }).join("");
-    }
+    renderAssemblyHall();
 
     var summaryEl = document.getElementById("parliamentCompositionSummary");
     if (summaryEl) {
         var govSeats = getCoalitionSeats();
-        var oppSeats = 120 - govSeats;
+        var oppSeats = state.mps.length - govSeats;
         var needSimple = govSeats >= 61 ? "✔ Shumica e thjeshtë" : ("Mungojnë " + (61 - govSeats) + " vota");
         var needTwoThirds = govSeats >= 80 ? "✔ Shumica 2/3" : ("Mungojnë " + (80 - govSeats) + " vota");
 
@@ -4760,8 +4772,8 @@ function renderAssemblySection() {
                     '<div style="font-size:1.4rem; font-weight:900; color:var(--danger);">' + oppSeats + '</div>' +
                 '</div>' +
                 '<div class="card" style="background:#0f172a; margin-bottom:0; text-align:center;">' +
-                    '<div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Totali</div>' +
-                    '<div style="font-size:1.4rem; font-weight:900; color:#fff;">120</div>' +
+                    '<div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Mandate aktive</div>' +
+                    '<div style="font-size:1.4rem; font-weight:900; color:#fff;">'+state.mps.length+' / 120</div>' +
                 '</div>' +
             '</div>' +
             '<div style="background:#0f172a; padding:10px; border-radius:8px; font-size:0.78rem; line-height:1.6;">' +
@@ -5497,6 +5509,8 @@ function startVotingAnimation(title, desc, voteData, onComplete, continuation) {
     };
     _committingVote = true;
     try {
+        var roll=hallCapture(state,voteData);
+        if(roll)state.pendingVote.roll=roll;
         if (onComplete) onComplete();
         syncEnterpriseBoards(state);
         state.pendingVote.finalized = true;
@@ -5564,12 +5578,14 @@ function presentPendingVote() {
         if (progTxt) progTxt.textContent = currentVotingData.totalCounted + " / 120";
         if (progBar) progBar.style.width = Math.round(currentVotingData.totalCounted / 120 * 100) + "%";
     }
+    startHallCount(pending,currentVotingData);
     votingAnimInterval = setInterval(animateVoteStep, 35);
 }
 
 function persistVotingProgress() {
     if (!state.pendingVote || !currentVotingData) return;
     var v = currentVotingData;
+    updateHallCount(v);
     state.pendingVote.progress = { currentPro: v.currentPro, currentKunder: v.currentKunder,
         currentAbstenim: v.currentAbstenim, currentMungese: v.currentMungese, totalCounted: v.totalCounted };
     saveGameAuto();
@@ -5670,6 +5686,7 @@ function finishVotingProcess() {
     if (!ensureVotingPresentation()) return;
     var pending = state.pendingVote;
     if (!pending || !pending.finalized) return;
+    if(pending.roll){state.lastAssemblyRoll=pending.roll;renderAssemblyHall();}
     currentVotingData.completed = true;
     clearInterval(votingAnimInterval);
     toggleModal("votingModal", false);
@@ -6050,36 +6067,19 @@ function renderGovernmentSection() {
     var cabinetCatalogue=getCandidateCatalogue(state);
     var ministriesGrid = document.getElementById("ministriesGrid");
     if (ministriesGrid) {
-        ministriesGrid.innerHTML = state.ministries.map(function(m, idx) {
-            var p = state.parties[m.party] || { tagClass: 'tag-sl', short: 'Bosh' };
-            return '<div class="card" style="background:#0f172a; margin-bottom:0;">' +
-                '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:6px;">' +
-                    '<strong style="font-size:0.83rem;">' + m.name + '</strong>' +
-                    '<span class="tag ' + p.tagClass + '">' + p.short + '</span>' +
-                '</div>' +
-                '<div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px; line-height:1.5;">' +
-                    '• Ministër/e: <strong style="color:#fff;">' + m.minister + '</strong><br>' +
-                    '• Kompetenca: <strong>' + m.competence + '/100</strong> • Besnikëria: <strong>' + m.loyalty + '%</strong><br>' +
-                    (typeof ministerMetricsMarkup==='function'?ministerMetricsMarkup(m):'') +
-                    '• Dosja: <span style="color:var(--accent-gold);">' + (m.currentIssue || "Zbatimi i planit") + '</span>' +
-                '</div>' +
-                '<div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">' +
-                    '<span style="font-size:0.73rem;">Buxheti: <strong>€' + m.budget + 'M</strong></span>' +
-                    '<input type="range" min="30" max="950" step="5" value="' + m.budget + '" style="flex:1;" onchange="adjustMinistryBudget(' + idx + ', this.value)">' +
-                '</div>' +
-                '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                    '<button class="action-btn btn-gold" onclick="openMinisterOneOnOneModal(' + idx + ')">🤝 Thirr Ministrin</button>' +
-                    cabinetReplacementMarkup(m,idx,cabinetCatalogue) +
-                '</div>' +
-            '</div>';
-        }).join("");
+        ministriesGrid.innerHTML = cabinetRosterMarkup(ministriesGrid,cabinetCatalogue);
+        filterCabinetRoster();
     }
 
     renderStateSectorsGrid();
 
     var cabAgenda = document.getElementById("cabinetAgendaContainer");
     if (cabAgenda) {
-        cabAgenda.innerHTML = state.cabinetAgenda.map(function(item, idx) {
+        const meetings=regularCabinetDB();
+        const minutes=meetings?.minutes.slice().reverse().map(sessionMinutes).join('')||'';
+        cabAgenda.innerHTML = (regularCabinetDue()?'<button class="action-btn btn-gold" onclick="openRegularCabinet()">Hap mbledhjen e radhës</button>':'')+
+            (minutes?'<details class="meeting-build"><summary>Procesverbalet e Qeverisë</summary>'+minutes+'</details>':'')+
+            state.cabinetAgenda.map(function(item, idx) {
             var costM = (item.costB * 1000).toFixed(0);
             return '<div class="card" style="background:#0f172a; margin-bottom:10px;">' +
                 '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">' +
@@ -6708,57 +6708,12 @@ function renderMunicipalities() {
 }
 
 function openMuniProfile(mIdx) {
-    var m = state.municipalities[mIdx];
-    if (!m) return;
-    var prof = (state.municipalityProfiles || {})[m.id] || {};
-    var p = m.mayorIndependent?{short:'I pavarur',name:'I pavarur',leader:m.mayorName,color:'#64748b',tagClass:'tag-min'}:state.parties[m.mayorParty] || state.parties.LVV;
-    var muniDevProjs = (state.developmentProjects || []).filter(function(dp){ return dp.municipalityId === m.id; });
-
-    var box = document.getElementById("interactiveActionModalContent");
-    if (!box) return;
-    box.innerHTML =
-        '<div class="card-header">' +
-            '<div class="card-title">📍 Profili i Komunës: ' + m.name + '</div>' +
-            '<button class="btn-top" onclick="toggleModal(\'interactiveActionModal\', false)">Mbyll ✕</button>' +
-        '</div>' +
-        '<div style="background:#0f172a; padding:12px; border-radius:8px; margin-bottom:12px; font-size:0.8rem; line-height:1.6;">' +
-            '' +
-            '<div>• <strong>Rajoni:</strong> ' + m.region + ' • <strong>Buxheti:</strong> €' + m.budgetM + 'M</div>' +
-            '<div>• <strong>Kryetari:</strong> ' + m.mayorName + ' (' + p.short + ')</div>' +
-            '<div>• <strong>Raporti:</strong> ' + (m.relationWithGov || 60) + '/100 • <strong>Mbështetja:</strong> ' + (m.localSupportPlayer || 35) + '%</div>' +
-            '<div>• <strong>Prioriteti:</strong> ' + m.issue + '</div>' +
-            '<div>• <strong>Nevojat:</strong> ' + (prof.needs || []).join(" • ") + '</div>' +
-        '</div>' +
-        municipal14RequestsHtml(m.id) +
-        '<p>Projektet e katalogut: '+municipal14Records(state).filter(function(p){return p.municipalityId===m.id;}).map(function(p){return catalogEscape(p.title)+' — '+MUNICIPAL_14_STATUS[p.status];}).join(' · ')+'</p>' +
-        '<h4 style="font-size:0.85rem; color:var(--accent-gold); margin-bottom:6px;">📊 Treguesit e Zhvillimit</h4>' +
-        '<div class="grid-2" style="margin-bottom:12px; font-size:0.76rem;">' +
-            '<div class="card" style="background:#0f172a; margin-bottom:0; padding:8px;">' +
-                '<div>🏗️ Infrastrukturë: <strong>' + displayLocalIndicator(prof,'infrastructure') + '</strong></div>' +
-                '<div>🏥 Shërbime: <strong>' + displayLocalIndicator(prof,'services') + '</strong></div>' +
-                '<div>💼 Punësim: <strong>' + displayLocalIndicator(prof,'employment') + '</strong></div>' +
-                '<div>📈 Zhvillim: <strong>' + displayLocalIndicator(prof,'development') + '</strong></div>' +
-            '</div>' +
-            '<div class="card" style="background:#0f172a; margin-bottom:0; padding:8px;">' +
-                '<div>🎓 Arsim: <strong>' + displayLocalIndicator(prof,'education') + '</strong></div>' +
-                '<div>💧 Uji: <strong>' + displayLocalIndicator(prof,'water') + '</strong></div>' +
-                '<div>🛣️ Lidhshmëri: <strong>' + displayLocalIndicator(prof,'connectivity') + '</strong></div>' +
-                '<div>🏥 Shëndetësi: <strong>' + displayLocalIndicator(prof,'health') + '</strong></div>' +
-            '</div>' +
-        '</div>' +
-        '<h4 style="font-size:0.85rem; color:var(--accent-gold); margin-bottom:6px;">🏗️ Projektet Zhvillimore (' + muniDevProjs.length + ')</h4>' +
-        (muniDevProjs.length === 0
-            ? '<div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:10px;">Nuk ka projekte zhvillimore.</div>'
-            : muniDevProjs.map(function(dp) {
-                return '<div style="background:#0f172a; padding:6px 10px; border-radius:6px; margin-bottom:4px; font-size:0.75rem;">' +
-                    '• <strong>' + dp.name + '</strong> — €' + dp.costM + 'M, ' + (dp.weeksLeft || 0) + ' javë, ' + dp.status +
-                '</div>';
-            }).join("")) +
-        '<div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">' +
-            '<button class="action-btn btn-gold" onclick="openMuniProjectModal(' + mIdx + ')">🏗️ Nis Projekt</button>' +
-            '<button class="action-btn btn-outline" onclick="openMuniNeedsRequest(' + mIdx + ')">📩 Paraqit Nevojë</button>' +
-        '</div>';
-    toggleModal("interactiveActionModal", true);
+    if(!Number.isInteger(mIdx)||!state.municipalities[mIdx])return;
+    const box=document.getElementById("interactiveActionModalContent");
+    if(!box)return;
+    box.innerHTML=municipalDossier(mIdx);
+    toggleModal("interactiveActionModal",true);
+    box.scrollTop=0;
 }
 
 function openMuniProjectModal(mIdx) {
@@ -6827,6 +6782,8 @@ function normalizePartyPolls() {
    ============================================================================ */
 
 function renderDevelopmentPanel() {
+    if(typeof renderMunicipalAtlas==='function')renderMunicipalAtlas();
+    renderMunicipalCooperation();
     var container = document.getElementById("developmentPanelContainer");
     if (!container) return;
     var infrastructureMunicipality=document.getElementById('infrastructureMunicipality')?.value;
@@ -6963,6 +6920,7 @@ function openDevelopmentProjectModal(draftId) {
         document.getElementById('devProjDesc').value=draft.desc||'';
         document.getElementById('devProjCost').value=Number.isFinite(draft.costM)?draft.costM:'';
         document.getElementById('devProjWeeks').value=Number.isInteger(draft.weeksTotal)?draft.weeksTotal:'';
+        if(draft.roadPlan)bindSettlementRoad(draft.roadPlan);
     }
     toggleModal("interactiveActionModal", true);
     updateDevProjectPreview();
@@ -7078,7 +7036,10 @@ function readDevelopmentProjectForm(forDraftCreation) {
     }
     if(!String(value('devProjCost')||'').trim() || !String(value('devProjWeeks')||'').trim() || !Number.isFinite(costM) || costM<=0 || !Number.isInteger(weeksTotal) || weeksTotal<1)throw Error('Kostoja duhet të jetë pozitive dhe afati numër i plotë javësh.');
     if(costM<cat.costRangeM[0] || costM>cat.costRangeM[1] || weeksTotal<cat.weeksRange[0] || weeksTotal>cat.weeksRange[1])throw Error('Kostoja dhe javët duhet të jenë brenda kufijve të llojit të zgjedhur, të shfaqur në përmbledhje.');
-    return {cat:cat,name:name,desc:(value('devProjDesc')||'').trim(),muniId:muniId,typeVal:cat.type,costM:costM,weeksTotal:weeksTotal,draft:draft};
+    const encoded=document.getElementById('devProjDraftId')?.dataset?.roadPlan;
+    const roadPlan=draft?.roadPlan||(encoded?JSON.parse(encoded):undefined);
+    if(roadPlan)checkSettlementRoad(roadPlan,muniId,cat.type,draft);
+    return {cat:cat,name:name,desc:(value('devProjDesc')||'').trim(),muniId:muniId,typeVal:cat.type,costM:costM,weeksTotal:weeksTotal,draft:draft,roadPlan};
 }
 
 function createDevelopmentProject() {
@@ -7107,6 +7068,7 @@ function createDevelopmentProject() {
         status: "IN_PROGRESS", fundingCommitted:true, effectsApplied:false, createdWeek: state.turnCount, completedWeek: null,
         benefits: { sectorGain: cat.sectorGain, muniGains: developmentMunicipalGains(cat) }
     };
+    if(form.roadPlan)proj.roadPlan=form.roadPlan;
     ensureProjectEffectComponents(proj,true);
     if(draft){Object.assign(draft,proj);draft.startedTurn=state.turnCount;}
     else state.developmentProjects.unshift(proj);
@@ -7122,7 +7084,7 @@ function saveDevelopmentProjectAsDraft() {
     if (!assertGovernmentAuthority("Ruajtja e propozimit")) return;
     var form;try{validateCurrentIndicators(state,true);form=readDevelopmentProjectForm(true);}catch(error){showToast(error.message);return false;}
     var before=JSON.stringify(state),draft=form.draft;
-    if(!draft)draft=state.developmentProjects.find(function(p){return p.status==='PROPOSED' && p.name===form.name && p.type===form.typeVal && p.municipalityId===form.muniId;});
+    if(!draft&&!form.roadPlan)draft=state.developmentProjects.find(function(p){return !p.roadPlan&&p.status==='PROPOSED' && p.name===form.name && p.type===form.typeVal && p.municipalityId===form.muniId;});
     // The name-based reuse path must never adopt or stamp an old ambiguous draft.
     if(form.typeVal==='GREEN_SPACE' && draft && !validGreenSpaceDraftAuthorization(draft)){
         showToast('Drafti historik GREEN_SPACE kërkon shqyrtim të autorizuar.');return false;
@@ -7134,6 +7096,7 @@ function saveDevelopmentProjectAsDraft() {
         state.developmentProjects.unshift(draft);
     }
     Object.assign(draft,{name:form.name,desc:form.desc,type:form.typeVal,sectorId:form.cat.sectorId,municipalityId:form.muniId,costM:form.costM,weeksTotal:form.weeksTotal,weeksLeft:form.weeksTotal});
+    if(form.roadPlan)draft.roadPlan=form.roadPlan;
     if(newDraft && form.typeVal==='GREEN_SPACE')draft.draftAuthorization={version:1,projectId:draft.id,municipalityId:draft.municipalityId,type:'GREEN_SPACE'};
     if(!saveGameAuto()){state=JSON.parse(before);showToast('Drafti nuk u ruajt. Provoni përsëri.');return false;}
     document.getElementById('devProjDraftId').value=draft.id;
@@ -8125,7 +8088,7 @@ function switchMainTab(tabId, navBtn) {
     renderVisibleWorkspace();
     if(window.matchMedia && window.matchMedia('(max-width: 1024px)').matches){
         var activeNavigation=document.querySelector('.bottom-nav .nav-item.active');
-        if(activeNavigation){var strip=activeNavigation.closest('.bottom-nav'),item=activeNavigation.getBoundingClientRect(),bounds=strip.getBoundingClientRect();if(item.left<bounds.left)strip.scrollLeft-=bounds.left-item.left;else if(item.right>bounds.right)strip.scrollLeft+=item.right-bounds.right;}
+        if(activeNavigation){var strip=activeNavigation.closest('.bottom-nav'),item=activeNavigation.getBoundingClientRect(),bounds=strip.getBoundingClientRect();if(item.left<bounds.left||item.right>bounds.right)strip.scrollLeft+=item.left-bounds.left;}
     }
     if(tabId === "tab-assembly") revealAssemblyTab(document.querySelector(".assembly-tabs .active"));
     revealWorkspaceTarget(target);
@@ -8161,6 +8124,9 @@ function initializeAssemblyTabs() {
     });
 }
 function switchSubTab(prefix, subKey, pillBtn) {
+    if(prefix==='gov'&&pillBtn?.dataset?.govSection!==subKey){
+        pillBtn=document.querySelector('#tab-government [data-gov-section="'+subKey+'"]')||pillBtn;
+    }
     if(prefix==='elec'&&subKey==='municipalities'){switchMainTab('tab-municipalities');return;}
     if(prefix==='dash' && subKey==='development'){openStateDevelopment();return;} // Compatibility for old links.
     if(prefix==='gov' && subKey==='meeting' && !assertGovernmentAuthority('Mbledhja e Qeverisë'))return false;
@@ -8184,6 +8150,7 @@ function switchSubTab(prefix, subKey, pillBtn) {
     var target = document.getElementById(prefix + "-" + subKey);
     if (target) target.style.display = "block";
     pillBtn.classList.add("active");
+    if(prefix==="gov"&&typeof syncGovernmentNavigation==="function")syncGovernmentNavigation(pillBtn);
     if(prefix === "ass"){
         parentSection.querySelectorAll("[data-assembly-tab]").forEach(function(button){
             var selected=button===pillBtn;button.setAttribute("aria-selected",String(selected));button.tabIndex=selected?0:-1;
@@ -8191,7 +8158,7 @@ function switchSubTab(prefix, subKey, pillBtn) {
     }
 
     renderVisibleWorkspace();stopConstituentAnimation();
-    revealWorkspaceTarget(target);
+    revealWorkspaceTarget(prefix==='gov'?parentSection.querySelector('.government-sections')||target:target);
     // Rendering a longer panel can introduce the page scrollbar and narrow the rail.
     if(prefix==='ass')revealAssemblyTab(pillBtn);
 }

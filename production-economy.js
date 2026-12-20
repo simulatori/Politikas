@@ -154,7 +154,7 @@ productionMix=function(st){
     const solarShare=Math.min(renewable,Math.round(solar/total*100));return {coal,renewable,imports:100-coal-renewable,billIndex:Math.round(85+actual.imports/Math.max(1,actual.demand)*35+renewable*.35+(productionBlackout(st)?25:0)),fossilCapacity,solar:solarShare,wind:renewable-solarShare};
 };
 function productionConstructionFactor(st){if(!productionEngineActive(st))return 1;const s=productionPreview(st).sectors.construction;return s.demand?1+Math.max(0,1-Math.min(1,s.output/s.demand)):1;}
-routeQuote=function(st,from,to,bid='STANDARD'){const q=routeQuoteV55(st,from,to,bid),factor=productionConstructionFactor(st);return {...q,constructionFactor:factor,costB:fiscalRound(q.costB*factor),weeks:Math.ceil(q.weeks*factor)};};
+routeQuote=function(st,from,to,bid='STANDARD',places){const q=routeQuoteV55(st,from,to,bid,places),factor=productionConstructionFactor(st);return {...q,constructionFactor:factor,costB:fiscalRound(q.costB*factor),weeks:Math.ceil(q.weeks*factor)};};
 openProductionResources=function(sector,source){switchMainTab('tab-government');switchSubTab('gov','production',document.getElementById('productionTab'));renderProductionResources();if(sector==='energy'&&source){const el=document.getElementById('productionEnergySource');if(el)el.value=source;renderProductionPlantPreview();}document.getElementById(sector?'production-sector-'+sector:'productionResourcesPanel')?.scrollIntoView({block:'start'});};
 
 // Existing stars, caps, delay and purchase workflow remain intact. Only funding eligibility extends.

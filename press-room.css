@@ -1,0 +1,98 @@
+#dynamicConferenceModal .conference-box{width:min(1200px,100%);background:#0a1423;border-color:#304258;border-radius:16px}
+#dynamicConferenceModal .conference-room-header{padding:12px 20px;background:#101f32}
+#dynamicConferenceModal .conference-room-header small{display:block}
+#dynamicConferenceModal .conference-flash,#dynamicConferenceModal .conference-room-light{display:none}
+#dynamicConferenceModal #dynamicConferenceBody{padding:0!important;color:#eef4fd}
+.pr-person span{flex:none;white-space:nowrap}
+#dynamicConferenceModal .conference-room-header #dynamicConferenceClose{min-width:40px;min-height:40px;font-size:17px}
+#dynamicConferenceModal .broadcast-modal-footer:has(>.btn-top)::before{content:'Gazetarët dhe deklaratat janë fiktive.';font-size:12px;color:#aabed6;margin-right:auto}
+.pr-person button{margin-left:auto;color:#bcd9f7;background:#152940;border:1px solid #375375;padding:8px;min-height:44px;font-size:12px;border-radius:7px;cursor:pointer}
+.pr-person button:hover{background:#27476d}
+.pr-manual :is(.pr-stage,.pr-reverse,.pr-mic,.pr-pm,.pr-caption,.pr-call,.pr-journalist,.pr-hand){animation:none!important;transition:opacity .25s ease}
+.pr-focus .pr-reverse,.pr-focus .pr-journalist{opacity:1}
+.pr-focus .pr-pm{opacity:0}
+.pr-person:has(button[aria-pressed]) span{display:none}
+#dynamicConferenceModal .conference-room-header .conference-seal{background:url("assets/stema-kosoves.png") center/215% auto no-repeat;color:transparent;border:none}
+.pr-layout{display:grid;grid-template-columns:1.12fr 1fr;align-items:start}
+.pr-left,.pr-right{min-width:0}
+.pr-left{position:sticky;top:0;background:#091320;border-bottom:1px solid #21364c}
+.pr-right{padding:20px;background:#111f31;border-left:1px solid #304258}
+.pr-film{position:relative;background:#132034;overflow:hidden;isolation:isolate}
+.pr-film svg{width:100%;display:block}
+.pr-live,.pr-number,.pr-strap{position:absolute;color:white;font-weight:700}
+.pr-live,.pr-number{top:12px;padding:5px 10px;font-size:11px;letter-spacing:.08em;border-radius:4px}
+.pr-live{left:14px;background:#c9203f}.pr-number{right:14px;background:#050d19bd}
+.pr-strap{left:4%;bottom:6%;background:linear-gradient(100deg,#f6faff 90%,#d2e0ee);color:#101c31;border-left:5px solid #cfa35b;padding:6px 16px 6px 11px;max-width:88%;box-shadow:0 5px 15px #0004}
+.pr-strap b,.pr-strap small,.pr-person small{display:block}
+.pr-strap b{font-size:clamp(13px,1.28vw,18px)}
+.pr-strap small{font-size:11px;font-weight:600;color:#355275}
+.pr-reverse,.pr-journalist,.pr-call{opacity:0}
+.pr-answer .pr-wave,.pr-manual .pr-wave{display:none}
+.pr-hand{transform-origin:-50px 25px;transform:rotate(-69deg)}
+.pr-feed{display:grid;padding:14px 20px 17px;background:#060d16;gap:7px;min-height:90px}
+.pr-feed small,.pr-report>small,.pr-follow small{color:#e8c489;letter-spacing:.065em;font-size:11px;text-transform:uppercase;font-weight:750}
+.pr-feed p{font-size:15px;line-height:1.45;margin:0;color:white;grid-row:2;grid-column:1}
+.pr-person{display:flex;align-items:center;gap:11px;padding:16px 20px;font-size:14px}
+.pr-person span{background:#204063;color:#c9e6ff;border-radius:50%;padding:9px;font-size:13px}
+.pr-person small{color:#afc3da;margin-top:4px;font-size:12px}
+#dynamicConferenceBody .conference-question{margin:0 0 12px;font-size:clamp(18px,1.35vw,22px);line-height:1.32;letter-spacing:-.02em}
+#dynamicConferenceBody .conference-options{gap:8px;grid-template-columns:1fr 1fr}
+#dynamicConferenceBody .conference-option{min-height:96px;padding:11px 12px;display:block;font-size:13px;line-height:1.37;animation:none;opacity:1;transform:none;white-space:normal}
+#dynamicConferenceBody .conference-option-main{font-size:13px;line-height:1.4;display:block}
+#dynamicConferenceBody .conference-tone{font-size:10px;display:block;margin:0 0 6px}
+#dynamicConferenceBody .conference-option-key,#dynamicConferenceBody .conference-tone-hint{display:none}
+#dynamicConferenceBody .conference-option:disabled{opacity:.55}
+#dynamicConferenceBody .conference-dossier{padding:9px 12px;margin:8px 0 12px;font-size:12px}
+#dynamicConferenceBody .conference-disclaimer{font-size:11px;margin:10px 0}
+.pr-tools{display:flex;flex-wrap:wrap;gap:7px}
+.pr-tools button,.pr-tools summary,.pr-tools textarea,.pr-tools select{border:1px solid #405b78;border-radius:8px;padding:10px;background:#142b43;color:#e8f3ff;font:inherit;font-size:13px;cursor:pointer;box-sizing:border-box}
+.pr-tools button,.pr-tools summary{min-height:42px}
+.pr-tools :is(button,summary):hover{background:#234667}
+.pr-tools details[open]{width:100%}
+.pr-tools textarea{width:100%;min-height:104px;cursor:text;resize:vertical;font-size:16px}
+.pr-tools label,.pr-tools small{display:block;margin:9px 0;color:#b8cbe2;font-size:13px}
+.pr-follow{border-left:2px solid #edb962;padding-left:12px;margin-bottom:16px;font-size:14px}
+.pr-report{padding:22px 28px}
+.pr-report h2,.pr-report h3{margin:14px 0 7px}
+.pr-report em{color:#b1cef0;font-size:14px}
+.pr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pr-stats div{border:1px solid #364962;padding:12px;background:#112338;border-radius:8px;color:#cadaef}
+.pr-stats b{display:block;font-size:20px;margin-top:7px}
+.pr-stats .up{color:#79e4bb}.pr-stats .down{color:#ff9999}
+@media(prefers-reduced-motion:no-preference){
+ .pr-asking .pr-wave{transform-box:fill-box;transform-origin:bottom left;animation:pr-wave 2.5s both}
+ .pr-asking .pr-reverse{transform-origin:50% 40%;animation:pr-switch 6.8s both,pr-zoom 6.8s both}
+ .pr-asking .pr-stage{transform-origin:50% 42%;animation:pr-return 6.8s both}
+ .pr-asking .pr-journalist{animation:pr-switch 6.8s both}
+ .pr-asking .pr-pm{animation:pr-podium 6.8s both}
+ .pr-asking .pr-hand{animation:pr-hand 2.4s both}
+ .pr-asking .pr-mic{animation:pr-lift .65s 1.65s both}
+ .pr-asking .pr-mouth{transform-box:fill-box;transform-origin:center;animation:pr-talk .24s 2.25s 13 alternate}
+ .pr-asking .pr-caption{animation:pr-type 2.9s 2.25s both}
+ .pr-asking .pr-call{animation:pr-call 2.25s both}
+}
+@keyframes pr-wave{0%{transform:rotate(99deg);opacity:0}12%{opacity:1}28%,72%{transform:rotate(0);opacity:1}100%{transform:rotate(99deg);opacity:0}}
+@keyframes pr-switch{0%,18%,91%,100%{opacity:0}25%,84%{opacity:1}}
+@keyframes pr-podium{0%,14%,92%,100%{opacity:1}19%,87%{opacity:0}}
+@keyframes pr-zoom{0%,19%{transform:scale(.94)}79%,100%{transform:scale(1.1)}}
+@keyframes pr-return{0%,32%{transform:scale(1)}74%{transform:scale(1.24)}100%{transform:scale(1.08)}}
+@keyframes pr-hand{0%,70%{transform:rotate(0)}100%{transform:rotate(-69deg)}}
+@keyframes pr-lift{from{transform:translate(54px,105px)}to{transform:translate(0,0)}}
+@keyframes pr-talk{to{transform:scaleY(2.4)}}
+@keyframes pr-type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes pr-call{0%,26%,100%{opacity:0}36%,90%{opacity:1}}
+@media(max-width:900px){
+ .pr-asking .pr-right>.conference-question{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ .pr-layout{display:block}.pr-left{position:static}.pr-right,.pr-report{padding:15px}
+ .pr-film svg{max-height:39dvh}.pr-feed{padding:10px 14px;min-height:0}
+ .pr-feed p{font-size:14px}.pr-person{padding:10px 14px}
+ .pr-stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:550px){
+ #dynamicConferenceModal .conference-room-header{padding:8px 12px}
+ #dynamicConferenceBody .conference-options{grid-template-columns:1fr}
+ #dynamicConferenceBody .conference-option{min-height:60px}
+ .pr-strap{padding:4px 9px}.pr-strap small{font-size:10px}
+ .pr-tools button,.pr-tools details{flex:auto}
+}
+@media(prefers-reduced-motion:reduce){#dynamicConferenceModal *{animation:none!important;transition:none!important}}

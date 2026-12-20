@@ -75,12 +75,14 @@ function priorityCandidateOrder(a,b,metadata,seed){
 }
 
 // Keep the last good autosave intact; unchanged UI refreshes never rewrite it.
-let lastAutosaveJSON=null,lastAutosaveRaw=null,preferCompressedAutosave=false;
+let lastAutosaveJSON=null,lastAutosaveRaw=null;
 function writeLocalAutosave(st){
  const json=JSON.stringify(st);
  if(json===lastAutosaveJSON&&localStorage.getItem(STORAGE_KEY_AUTO)===lastAutosaveRaw)return;
- function write(raw){localStorage.setItem(STORAGE_KEY_AUTO,raw);lastAutosaveJSON=json;lastAutosaveRaw=raw;}
- if(!preferCompressedAutosave)try{write(json);return;}catch(error){if(error?.name!=='QuotaExceededError')throw error;preferCompressedAutosave=true;}
+ function write(raw){localStorage.setItem(STORAGE_KEY_AUTO,raw);lastAutosaveJSON=json;lastAutosaveRaw=raw;if(raw===json&&typeof scheduleAutosaveCompression==='function')scheduleAutosaveCompression(json,raw);}
+ // A background-compressed predecessor may have freed room. Do not permanently
+ // force every later decision through synchronous compression after one quota hit.
+ try{write(json);return;}catch(error){if(error?.name!=='QuotaExceededError')throw error;}
  const packed=packLocalJSON(json);
  try{write(packed);return;}catch(error){if(error?.name!=='QuotaExceededError')throw error;}
  if(compactExistingLocalSlots()){write(packed);return;}

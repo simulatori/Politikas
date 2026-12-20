@@ -96,7 +96,7 @@ function resourceOverview(){
 }
 renderProductionResources=function(){
  gridRender();const host=document.getElementById('productionResourcesPanel');if(!host?.querySelectorAll||!document.createElement)return;
- initialiseResourceGrid(state);const top=document.createElement('div');top.innerHTML=resourceDashboard()+'<nav class="resource-filters" aria-label="Filtrat e prodhimit">'+[['ALL','Të gjitha'],['ENERGY','Energjia'],['MINES','Minierat'],['FOOD','Ushqimi']].map(([v,label])=>'<button class="btn-top" aria-pressed="'+(productionResourceFilter===v)+'" onclick="filterResourceCards(\''+v+'\')">'+label+'</button>').join('')+'</nav>';host.prepend(top);
+ initialiseResourceGrid(state);const top=document.createElement('div');top.innerHTML=resourceDashboard()+lifeUIButton("openPoliticalLife('FAMILIES')","Standardi i jetes\u00ebs")+'<nav class="resource-filters" aria-label="Filtrat e prodhimit">'+[['ALL','Të gjitha'],['ENERGY','Energjia'],['MINES','Minierat'],['FOOD','Ushqimi']].map(([v,label])=>'<button class="btn-top" aria-pressed="'+(productionResourceFilter===v)+'" onclick="filterResourceCards(\''+v+'\')">'+label+'</button>').join('')+'</nav>';host.prepend(top);
  const overview=document.createElement('div');overview.innerHTML=resourceOverview();top.after(overview);
  const energy=resourceEnergy(state);
  for(const [id] of Object.entries(PRODUCTION_SECTORS)){

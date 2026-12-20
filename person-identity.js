@@ -1,5 +1,7 @@
 /* One identity across current views; historical document rows retain their source IDs. */
-function normalizePersonName(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\([^)]*\)/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');}
+// Pure string results only: no save/party references, bounded across long games.
+const personNameNormalizationCache=new Map();
+function normalizePersonName(value){const text=String(value||'');if(personNameNormalizationCache.has(text))return personNameNormalizationCache.get(text);const result=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\([^)]*\)/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');if(text.length<=256){if(personNameNormalizationCache.size>=4096)personNameNormalizationCache.delete(personNameNormalizationCache.keys().next().value);personNameNormalizationCache.set(text,result);}return result;}
 const PERSON_NAME_ALIASES=Object.freeze({
  'hajrulla ceko':'Hajrulla Çeku','hajrullah ceko':'Hajrulla Çeku','hajrullah ceku':'Hajrulla Çeku','hajrulla ceku':'Hajrulla Çeku',
  'arbreshe kryeziu hyseni':'Arbëreshë Kryeziu Hyseni','arbereshe kryeziu hyseni':'Arbëreshë Kryeziu Hyseni','arbereshe kryeziu':'Arbëreshë Kryeziu Hyseni','arbreshe kryeziu':'Arbëreshë Kryeziu Hyseni',

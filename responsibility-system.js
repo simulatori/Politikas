@@ -33,7 +33,7 @@ renderPoliticalRoleUI=function(...args){const out=responsibilityRender(...args);
 prepareLoadedState=function(raw){const st=responsibilityPrepare(raw);reconcileResponsibilities(st);validateLoadedState(st);return st;};
 processPoliticalLifeWeek=function(turn){reconcileResponsibilities(state);return responsibilityWeek(turn);};
 const responsibilityQuestion=conferenceBuildQuestion,responsibilityObserve=conferenceObserve;
-conferenceBuildQuestion=function(source,index,id,st=state){const q=responsibilityQuestion(source,index,id,st);q.outlet=RESPONSIBILITY_MEDIA[(electionSeed(id+source.key)+index)%RESPONSIBILITY_MEDIA.length]+' · simulim';q.reporter='Gazetari në studio';return q;};
+conferenceBuildQuestion=function(source,index,id,st=state){const q=responsibilityQuestion(source,index,id,st);return assignPressDesk(q,st);};
 conferenceObserve=function(st){reconcileResponsibilities(st);const out=responsibilityObserve(st);for(const s of conferenceDB(st)?.sessions||[])if(['INVITED','ACTIVE'].includes(s.status)&&!s.responsibilityKey){s.responsibilityKey=playerResponsibilities(st).key;conferenceSeal(s);}return out;};
 const responsibilityCreateDebate=createCareerDebate;
 createCareerDebate=function(){const r=responsibilityCreateDebate();if(r){const p=playerResponsibilities();r.responsibilityKey=p.key;r.mediaOutlet=RESPONSIBILITY_MEDIA[electionSeed(r.id+state.playerParty)%RESPONSIBILITY_MEDIA.length];r.studioFormat=p.outside?(state.parties[state.playerParty].poll<5?'Prezantim i subjektit të ri':'Debat për programin'):p.coalition?'Përgjegjësitë e partnerit të koalicionit':'Debat parlamentar';}return r;};

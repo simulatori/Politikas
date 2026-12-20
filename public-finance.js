@@ -103,9 +103,9 @@ function fiscalExpectedRevenues(){
     if(typeof regionalCustomsAnnual==='function')extraFDI+=regionalCustomsAnnual(state,state.turnCount+1);
     var councilAnnual=councilMember(state)&&!sectorExpansionCoal(state)&&!internationalIsolation(state)&&!associationTotalSanctions(state)?.003*FISCAL_WEEKS:0;
     var dividends=(typeof stateEnterpriseAnnualDividends==='function'?stateEnterpriseAnnualDividends(state):0)+sectorExpansionWeeklyRevenue(state)*FISCAL_WEEKS,taxFactor=typeof fiscalCollectionFactor==='function'?fiscalCollectionFactor(state):populationFactor(state);
-    if(economicPilotActive(state)){var p=state.economicPilot;var forecastBase=Math.max(0,economicTaxCalculation(state,state.taxPolicy,economicActivity(p),p.wageIndex,100-state.unemployment).total+state.publicFinance.decisions.filter(function(d){return d.status==='ACTIVE' && (d.kind!=='TAX' || !d.pilotStartRates);}).reduce(function(s,d){return s+d.annualRevenueDelta*(1-d.elapsed/d.weeks);},0));return fiscalRound(laborTaxAnnual((Math.max(0,forecastBase-(typeof securityCustomsLoss==='function'?securityCustomsLoss(state,forecastBase,state.taxPolicy):0))+extraFDI+diasporaVATBonus(state))*taxFactor,state)+dividends+councilAnnual);}
+    if(economicPilotActive(state)){var p=state.economicPilot;var forecastBase=Math.max(0,economicTaxCalculation(state,state.taxPolicy,economicActivity(p),p.wageIndex,100-state.unemployment).total+state.publicFinance.decisions.filter(function(d){return d.status==='ACTIVE' && (d.kind!=='TAX' || !d.pilotStartRates);}).reduce(function(s,d){return s+d.annualRevenueDelta*(1-d.elapsed/d.weeks);},0));return fiscalRound(laborTaxAnnual((Math.max(0,forecastBase-(typeof securityCustomsLoss==='function'?securityCustomsLoss(state,forecastBase,state.taxPolicy):0))+extraFDI+diasporaVATBonus(state))*taxFactor,state)+dividends+councilAnnual+municipalRecovery(state,forecastBase)*FISCAL_WEEKS);}
     var f=state.publicFinance,pending=f.decisions.filter(function(d){return d.status==='ACTIVE';}).reduce(function(sum,d){return sum+(d.annualRevenueDelta||0)*(1-d.elapsed/d.weeks);},0);
-    var forecastBase=clamp(state.taxRevenueB+fiscalEconomicIndex(state)-f.lastEconomicIndex+pending,0,10);return fiscalRound(taxCollectableAnnual(forecastBase,state)+(extraFDI*taxFactor)+dividends+councilAnnual);
+    var forecastBase=clamp(state.taxRevenueB+fiscalEconomicIndex(state)-f.lastEconomicIndex+pending,0,10);return fiscalRound(taxCollectableAnnual(forecastBase,state)+(extraFDI*taxFactor)+dividends+councilAnnual+municipalRecovery(state,forecastBase)*FISCAL_WEEKS);
 }
 function fiscalSourceLabel(source){
     var labels={catalogFund:'Financim paraprak i projektit ose ligjit',municipalProjectAction:'Financim i projektit komunal',createDevelopmentProject:'Financim i projektit zhvillimor',processDevelopmentWeek:'Pagesa e projektit zhvillimor',launchStateSectorProject:'Financim i reformës sektoriale',resolveWeeklyDossier:'Vendim për dosjen javore',resolvePMRequest:'Vendim për kërkesën institucionale',resolveCabinetDecision:'Vendim i kabinetit',resolveMinisterMeeting:'Financim i kërkesës ministrore',fulfillPromiseNow:'Pagesa për zotimin qeveritar',evaluateCoalitionRound3:'Harmonizim i programit qeveritar',interactWithMP:'Grant rajonal',applyLawEffects:'Pagesë për zbatimin e ligjit',resolveBrusselsRound:'Të hyra nga bashkëpunimi ndërkombëtar',submitInternationalProposal:'Kosto e raundit ndërkombëtar',completeLegacyInternationalMilestone:'Pagesë për detyrimin ndërkombëtar',advanceAgreementTask:'Pagesë për detyrën e marrëveshjes',requestAgreementCorrectivePlan:'Kosto e planit korrigjues',settleInternationalLoan:'Shlyerje e kredisë ndërkombëtare',updateInternationalAgreements:'Lëvrim i kredisë ndërkombëtare','dynamic-event':'Vendim për zhvillimin politik'};
@@ -156,7 +156,7 @@ function fiscalSpendingCheck(costB,capital){
     if(b?.status==='APPROVED' && costB>b.plannedB+(b.rolloverB||0)-state.realizedExpenses+1e-9)return {allowed:false,message:'Pagesa kalon fondet e mbetura të planit vjetor të votuar.'};
     if(capital && b?.status==='APPROVED'){
         var paid=f.ledger.filter(function(r){return r.year===state.year&&r.type==='CAPITAL_PAYMENT';}).reduce(function(s,r){return s+Math.abs(r.amountB);},0);
-        if(costB>b.capitalB+(b.rolloverB||0)-paid+1e-9)return {allowed:false,message:'Ndarja për investime kapitale e buxhetit të votuar nuk e mbulon këtë projekt.'};
+        if(costB>b.capitalB+fiscalCapitalShift(state)+fiscalCapitalRollover(state)-paid+1e-9)return {allowed:false,message:'Ndarja për investime kapitale e buxhetit të votuar nuk e mbulon këtë projekt.'};
     }
     return {allowed:true};
 }
@@ -188,11 +188,32 @@ function fiscalYearTransition(){
     f.year=state.year;state.realizedRevenues=0;state.realizedExpenses=0;
     var b=f.budgets[state.year];
     if(!b)f.budgets[state.year]={year:state.year,status:'MISSING',plannedB:0,capitalB:0,allocations:[],lawId:null};
-    if(b?.status==='APPROVED')b.allocations.forEach(function(a){var m=state.ministries.find(function(m){return m.id===a.id;});if(m)m.budget=typeof imfEffectiveMinistryBudget==='function'?imfEffectiveMinistryBudget(state,m.id,a.budgetM):a.budgetM;});
+    if(b?.status==='APPROVED'){
+        b.rolloverB=fiscalRolloverFromLastYear(state.year,state);
+        b.allocations.forEach(function(a){var m=state.ministries.find(function(m){return m.id===a.id;});if(m)m.budget=typeof imfEffectiveMinistryBudget==='function'?imfEffectiveMinistryBudget(state,m.id,a.budgetM):a.budgetM;});
+    }
     state.plannedExpenses=b?.status==='APPROVED'?b.plannedB:0;
     state.plannedRevenues=taxCollectableAnnual(state.taxRevenueB+(typeof foreignInvestmentAnnualTax==='function'?foreignInvestmentAnnualTax(state):0)+(typeof regionalCustomsAnnual==='function'?regionalCustomsAnnual(state,state.turnCount+1):0),state)+(typeof stateEnterpriseAnnualDividends==='function'?stateEnterpriseAnnualDividends(state):0);
     state.historyLog.unshift(state.year+' [Financat]: '+(b?.status==='APPROVED'?'Buxheti i votuar hyn në zbatim.':'Nuk ka buxhet vjetor të miratuar. Mjetet dhe detyrimet ruhen; financimi i përkohshëm nuk është modeluar.'));
 }
+function fiscalRolloverFromLastYear(year,st=state){var b=st.publicFinance.budgets[year],previous=st.publicFinance.closedYears.find(function(x){return x.year===year-1;});if(!b||!previous)return 0;return fiscalRound(Math.min(Math.max(0,previous.revenues-previous.expenses),Math.max(0,st.budgetTotalB),Math.max(0,10-b.plannedB)));}
+function fiscalRolloverAvailable(st=state){
+    const b=st.publicFinance.budgets[st.year];
+    if(b?.status!=='APPROVED')return 0;
+    const paid=st.publicFinance.ledger.reduce((n,r)=>n+(r.year===st.year&&r.type==='CAPITAL_PAYMENT'?-r.amountB:0),0);
+    return fiscalRound(Math.max(0,fiscalCapitalRollover(st)-Math.max(0,paid-(b.capitalB||0)-fiscalCapitalShift(st))));
+}
+function fiscalCapitalRollover(st){
+    const b=st.publicFinance.budgets[st.year];
+    if(b?.status!=='APPROVED'||!b.rolloverB)return 0;
+    // The same surplus can cover operating obligations or capital, never both.
+    const operating=st.ministries.reduce((sum,m)=>sum+m.budget/1000,0);
+    const approved=b.allocations.reduce((sum,a)=>sum+a.budgetM/1000,0);
+    const extra=operating+fiscalCapitalShift(st)+sectorManagementAnnualPublicCost(st)-approved-(b.sectorQualityB||0);
+    return fiscalRound(Math.max(0,b.rolloverB-Math.max(0,extra)));
+}
+function fiscalCapitalShift(st){return typeof ministryCapitalShift==='function'?ministryCapitalShift(st):0;}
+function fiscalMinistryEnvelope(st=state,quality=sectorManagementAnnualPublicCost(st)){var b=st.publicFinance.budgets[st.year];if(b?.status!=='APPROVED')return calculatePlannedMinistriesBudget(st);var base=(b.allocations||[]).reduce(function(sum,a){return sum+a.budgetM/1000;},0),capitalPaid=st.publicFinance.ledger.filter(function(r){return r.year===st.year&&r.type==='CAPITAL_PAYMENT';}).reduce(function(sum,r){return sum+Math.abs(r.amountB);},0);return fiscalRound(base-fiscalCapitalShift(st)+(b.sectorQualityB||0)-quality+Math.max(0,(b.rolloverB||0)-Math.max(0,capitalPaid-(b.capitalB||0)-fiscalCapitalShift(st))));}
 function processFiscalWeek(turn){
     if(!Number.isInteger(turn) || turn!==state.turnCount)throw Error('Java fiskale nuk përputhet me kalendarin e lojës.');
     if(state.publicFinance && (!Number.isInteger(state.publicFinance.lastWeek) || state.publicFinance.lastWeek<0 || state.publicFinance.lastWeek>state.turnCount))throw Error('Ora fiskale e ruajtur është e pavlefshme.');
@@ -215,12 +236,31 @@ function processFiscalWeek(turn){
     captureFinancePrices(state);
     var taxFactor=typeof fiscalCollectionFactor==='function'?fiscalCollectionFactor(state):populationFactor(state);
     var revenue=fiscalRound(taxCollectableAnnual(state.taxRevenueB,state)/FISCAL_WEEKS),withheld=fiscalRound(Math.min(fiscalOperatingPlan()/FISCAL_WEEKS,generalStrikeWithheldWeekly(state))),operating=fiscalRound(fiscalOperatingPlan()/FISCAL_WEEKS-withheld),interest=fiscalRound(fiscalAnnualInterestB(state)/FISCAL_WEEKS);
-    var fdiTax=typeof foreignInvestmentAnnualTax==='function'?fiscalRound(foreignInvestmentAnnualTax(state)*taxFactor/FISCAL_WEEKS):0;
+    var fdiTax=0;
+    if(typeof foreignInvestmentAnnualTax==='function' && state.foreignInvestments){
+        // Legacy contracts keep their weekly schedule. Accrue only operating weeks
+        // at that week's collection rate, including relief and temporary closures.
+        const db=state.foreignInvestments;
+        const total=fiscalRound(foreignInvestmentAnnualTax(state)*taxFactor/FISCAL_WEEKS);
+        const legacy=Math.min(total,fiscalRound(legacyForeignInvestmentAnnualTax(state)*taxFactor/FISCAL_WEEKS));
+        if(legacy)fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+legacy),'IHD: tatimet javore','REVENUE');
+        const previous=db.pendingTaxB??0;
+        const accrued=fiscalRound(previous+total-legacy);
+        const monthly=state.week===4?accrued:0;
+        if(accrued)db.pendingTaxB=fiscalRound(accrued-monthly);
+        if(monthly)fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+monthly),'IHD: tatimet mujore','REVENUE');
+        attributeInvestorTax(state,fiscalRound(total-legacy),previous,monthly?state.publicFinance.ledger.at(-1):null);
+        fdiTax=fiscalRound(legacy+monthly);
+    }
     var regionalTax=typeof regionalCustomsAnnual==='function'?fiscalRound(regionalCustomsAnnual(state,turn)*taxFactor/FISCAL_WEEKS):0;
     if(regionalTax)fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+regionalTax),'Dogana: marrëveshjet rajonale','REVENUE');
-    if(fdiTax)fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+fdiTax),'IHD: tatimet javore','REVENUE');
     revenue=fiscalRound(revenue+fdiTax+regionalTax);
     fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+revenue-fdiTax-regionalTax),'Inkasimi javor i ATK-së dhe Doganës','REVENUE');
+    const recovery=municipalRecovery(state,state.taxRevenueB);
+    if(recovery>0){
+        fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+recovery),MUNICIPAL_COLLECTION_SOURCE,'REVENUE');
+        revenue=fiscalRound(revenue+recovery);
+    }
     revenue=fiscalRound(revenue+processCouncilFiscal(turn));
     var euFiscal=typeof processEUFiscal==='function'?processEUFiscal(turn):{paidB:0,revenueB:0,unpaidB:0};revenue=fiscalRound(revenue+euFiscal.revenueB);
     var approved=fiscalBudgetForYear(state.year),room=approved?.status==='APPROVED'?Math.max(0,approved.plannedB+(approved.rolloverB||0)-state.realizedExpenses):Infinity;
@@ -263,7 +303,7 @@ function fiscalPreview(kind,data){
         if(!(data.temporary?[.01,.02,.05]:[.1,.2,.3,.5]).includes(data.amountB) || !['INFRASTRUCTURE','DEFICIT_COVER','EMERGENCY','HEALTH_EDU'].includes(data.purpose)){showToast('Shuma ose qëllimi i huamarrjes nuk është i vlefshëm.');return false;}title=data.temporary?'Financim i përkohshëm i likuiditetit':'Emetimi i obligacionit';
     }else if(kind==='REPAY'){title='Shlyerja e borxhit';data.amountB=Math.min(.15,state.fiscalReserve,fiscalDomesticDebt());if(data.amountB<=0){showToast('Nuk ka rezervë ose borxh të brendshëm për shlyerje. Kreditë ndërkombëtare shlyhen te marrëveshjet përkatëse.');return false;}}
     else if(kind==='RESERVE'){title='Transferimi në rezervë';cost=.05;}
-    else if(kind==='ARREARS'){title='Pagesa e detyrimeve të prapambetura';cost=Math.min(Math.max(0,state.budgetTotalB),f.arrearsB);if(cost<=0){showToast('Nuk ka detyrime të papaguara ose mjete të lira.');return false;}}
+    else if(kind==='ARREARS'){title='Pagesa e detyrimeve të prapambetura';cost=typeof fiscalFundingSummary==='function'?fiscalFundingSummary().payableB:Math.min(Math.max(0,state.budgetTotalB),f.arrearsB);if(cost<=0){showToast('Nuk ka shumë të pagueshme brenda arkës dhe autorizimit. Kontrollo buxhetin vjetor dhe fondin qendror të pandarë.');return false;}}
     else {showToast('Veprimi fiskal nuk njihet.');return false;}
     if(f.decisions.some(function(d){return d.kind===kind && (d.status==='ACTIVE' || d.startTurn===state.turnCount || ['DIGITAL_ATK','LOWER_VAT_FOOD'].includes(kind) || kind==='AUDIT' && d.year===state.year);})){showToast('Ky vendim është regjistruar tashmë. Nuk krijohet një urdhër i dytë.');return false;}
     if(state.budgetTotalB<cost){showToast('Mjetet e lira nuk mbulojnë koston.');return false;}
@@ -271,6 +311,7 @@ function fiscalPreview(kind,data){
     var pending={id:'fiscal-order:'+state.turnCount+':'+kind,kind:kind,data:data,title:title,costB:cost,weeks:weeks,annualRevenueDelta:annualRevenueDelta,inflationDelta:inflationDelta,savingB:saving,turn:state.turnCount,year:state.year,oldVat:state.taxPolicy.vat};
     var previousPending=f.pending;f.pending=pending;var e=catalogEscape,money=function(n){return '€'+(n*1000).toFixed(2)+'M';};
     var rates=kind==='TAX'?'<p>Normat e propozuara: TVSH '+data.vat+'%, të ardhurat '+data.incomeTax+'%, korporatat '+data.corporateTax+'%, doganat '+data.customs+'%.</p>'+(economicPilotActive(state)?'<p>Piloti: parashikimi mban prodhimin dhe punësimin aktual të pandryshuar. Bazat reagojnë ndaj normave; të hyrat reale mund të ndryshojnë me energjinë, prodhimin dhe pagat. Efekti në arkë vjen vetëm nga arkëtimet javore.</p>':''):'';
+    if(kind==='ARREARS'&&cost<f.arrearsB)rates+='<p>Pagesë e pjesshme sipas autorizimit: '+money(cost)+'. Mbeten '+money(fiscalRound(f.arrearsB-cost))+' detyrime pas konfirmimit.</p>';
     if(kind==='BORROW')rates+='<p>'+(data.maturityWeeks===undefined?'Kontratë e ndërfaqes së vjetër pa maturitet të deklaruar.':'Maturiteti: '+data.maturityWeeks+' javë; norma kontraktuale në konfirmim: '+state.debtInterestRate+'%.')+' Nevoja e likuiditetit nuk zëvendëson miratimin e buxhetit.</p>';
     document.getElementById('interactiveActionModalContent').innerHTML='<div class="fiscal11"><h2>'+e(title)+'</h2><p>Kosto / transferim nga arka: '+money(cost)+'. Afati: '+(weeks?weeks+' javë':'Në konfirmim')+'.</p>'+rates+(annualRevenueDelta?'<p>Ndryshimi i pritshëm i të hyrave vjetore pas zbatimit: '+money(annualRevenueDelta)+'. Nuk është arkëtim i menjëhershëm.</p>':'')+(saving?'<p>Kursimi ul planin operativ vjetor pas auditimit, deri '+money(saving)+'. Nuk krijon para nga asgjëja.</p>':'')+(kind==='BORROW'?'<p>Huamarrje: '+money(data.amountB)+'; interesi vjetor i tanishëm '+state.debtInterestRate+'%. Kryegjëja mbetet detyrim. Marrja e huasë nuk është investim i përfunduar.</p>':'')+(kind==='REPAY'?'<p>Shlyerje nga rezerva: '+money(data.amountB)+'. Kryegjëja dhe rezerva ulen me të njëjtën shumë.</p>':'')+'<button class="action-btn btn-gold" onclick="confirmFiscalDecision(\''+pending.id+'\')">Konfirmo vendimin</button><button class="btn-top" onclick="toggleModal(\'interactiveActionModal\',false)">Kthehu</button></div>';toggleModal('interactiveActionModal',true);
     if(!saveGameAuto()){f.pending=previousPending;toggleModal('interactiveActionModal',false);return false;}return true;
@@ -280,6 +321,7 @@ function confirmFiscalDecision(id){
     if(!assertGovernmentAuthority('Konfirmimi financiar') || state.pendingVote || weeklyProcessing)return false;
     var f=state.publicFinance,p=f.pending;
     if(!fiscalOrderValid(p) || p.id!==id || p.turn!==state.turnCount || p.year!==state.year || f.decisions.some(function(d){return d.id===id;})){showToast('Urdhri është kryer, ka vlera të pavlefshme ose ka ndryshuar java. Shqyrtojeni sërish.');return false;}
+    if(p.kind==='ARREARS'&&typeof fiscalFundingSummary==='function'&&p.costB>fiscalFundingSummary().payableB+1e-9){showToast('Fondi i autorizuar ose detyrimi ka ndryshuar. Shqyrto pagesën sërish.');return false;}
     if(p.kind==='BORROW'&&!fiscalBorrowingAllowed(state,p.data.amountB)){showToast('Kapaciteti i huamarrjes ndryshoi. Shqyrtojeni përsëri shumën.');return false;}
     if(p.kind==='BORROW'&&!fiscalTemporaryAllowed(state,p.data)){showToast('Nevoja e likuiditetit ndryshoi; shqyrtojeni sërish.');return false;}
     if(state.budgetTotalB<p.costB || p.kind==='REPAY' && (state.fiscalReserve<p.data.amountB || fiscalDomesticDebt()+1e-9<p.data.amountB)){showToast('Gjendja financiare ndryshoi; mungojnë mjetet për urdhrin.');return false;}
@@ -305,18 +347,17 @@ function fiscalAdjustMinistry(idx,value,afterChange){
     if(!assertGovernmentAuthority('Planifikimi i ministrisë'))return false;var m=state.ministries[idx],n=Number(value);
     if(!m || !Number.isFinite(n) || n<0 || n>1200 || n===m.budget)return false;
     var imf=typeof activeIMFPackage==='function'?activeIMFPackage(state):null;if(imf&&imf.ceilings[m.id]!==undefined&&n>m.budget){showToast('FMN ndalon rritjen e kesaj ndarjeje gjate austeritetit.');return false;}
-    var b=fiscalBudgetForYear(state.year),total=calculatePlannedMinistriesBudget()+(n-m.budget)/1000+(typeof sectorManagementAnnualPublicCost==='function'?sectorManagementAnnualPublicCost(state):0);
-    if(b?.status==='APPROVED' && total>b.plannedB-b.capitalB-(b.interestB||0)-(b.veteransB||0)-(b.northB||0)-(b.generalStrikeB||0)-(b.laborB||0)-(b.highwayB||0)-(b.akpB||0)-(b.euB||0)-(b.expansionB||0)+(b.expansionSavingsB||0)+(b.rtkSavingsB||0)+.000001){showToast('Ndarja kalon planin e votuar. Përgatitni rishikim buxhetor për Kuvendin.');return false;}
-    return fiscalCommit(function(){m.budget=n;if(typeof afterChange==='function')afterChange();state.plannedExpenses=fiscalRound(total+(b?.capitalB||0)+(b?.interestB||0)+veteransAnnualCost(state)+northAnnualCost(state)+generalStrikeAnnualCost(state)+laborSubsidyWeekly(state)*FISCAL_WEEKS+highwayWeeklyCost(state)*FISCAL_WEEKS+sovereignWeeklyCost(state)*FISCAL_WEEKS-rtkAnnualSavings(state)+sectorExpansionAnnualNet(state));state.historyLog.unshift(state.year+' [Financat]: Plani i '+m.name+' u ndryshua në €'+n+'M. Pagesat kryhen gjatë javëve; ndryshimi i planit nuk krijon para.');});
+    var b=fiscalBudgetForYear(state.year),total=calculatePlannedMinistriesBudget()+(n-m.budget)/1000,sectorQualityB=typeof sectorManagementAnnualPublicCost==='function'?sectorManagementAnnualPublicCost(state):0;
+    if(b?.status==='APPROVED' && total>fiscalMinistryEnvelope(state)+.000001){showToast('Ndarja kalon buxhetin ministror dhe suficitin e bartur.');return false;}
+    return fiscalCommit(function(){m.budget=n;if(typeof afterChange==='function')afterChange();state.plannedExpenses=fiscalRound(total+sectorQualityB+fiscalCapitalShift(state)+(b?.capitalB||0)+(b?.interestB||0)+veteransAnnualCost(state)+northAnnualCost(state)+generalStrikeAnnualCost(state)+laborSubsidyWeekly(state)*FISCAL_WEEKS+highwayWeeklyCost(state)*FISCAL_WEEKS+sovereignWeeklyCost(state)*FISCAL_WEEKS-rtkAnnualSavings(state)+sectorExpansionAnnualNet(state));state.historyLog.unshift(state.year+' [Financat]: Plani i '+m.name+' u ndryshua në €'+n+'M. Pagesat kryhen gjatë javëve; ndryshimi i planit nuk krijon para.');});
 }
 function fiscalAllocationForm(){
     if(!assertGovernmentAuthority('Plani i ministrive'))return false;var e=catalogEscape;
-    document.getElementById('interactiveActionModalContent').innerHTML='<form class="fiscal11" onsubmit="event.preventDefault();confirmBudgetAllocation()"><h2>Rishiko ndarjet e ministrive</h2><p>Kjo ndryshon planifikimin brenda kufijve të buxhetit. Nuk është miratim i buxhetit vjetor dhe nuk transferon para në arkë ose rezervë.</p>'+state.ministries.map(function(m,i){return '<label>'+e(m.name)+'<input class="min-budget-slider" data-idx="'+i+'" type="number" min="0" max="1200" value="'+m.budget+'" oninput="updateBudgetRemaining()"></label>';}).join('')+'<p id="budgetRemainingDisplay"></p><button class="action-btn btn-gold" type="submit">Konfirmo planin e ndarjeve</button></form>';toggleModal('interactiveActionModal',true);fiscalAllocationPreview();return true;
+    document.getElementById('interactiveActionModalContent').innerHTML='<form class="fiscal11" onsubmit="event.preventDefault();confirmBudgetAllocation()"><h2>Rishiko ndarjet e ministrive</h2><p>Kjo ndryshon planifikimin brenda kufijve të buxhetit. Nuk është miratim i buxhetit vjetor dhe nuk transferon para në arkë ose rezervë.</p>'+state.ministries.map(function(m,i){return '<label>'+e(m.name)+'<small>Rritje maksimale tani: '+String.fromCharCode(8364)+Math.min(1200,m.budget+fiscalRolloverAvailable()*1000).toFixed(2)+'M</small><input class="min-budget-slider" data-idx="'+i+'" type="number" min="0" max="1200" value="'+m.budget+'" oninput="updateBudgetRemaining()"></label>';}).join('')+'<p id="budgetRemainingDisplay"></p><p>Suficiti i mbetur p\u00ebr rritje: '+(typeof fiscalRolloverAvailable==='function'?'\u20ac'+(fiscalRolloverAvailable()*1000).toFixed(2)+'M':'\u20ac0.00M')+'. Rritja mund t\u00eb ruhet deri n\u00eb k\u00ebt\u00eb kufi.</p><button class="action-btn btn-gold" type="submit">Konfirmo planin e ndarjeve</button></form>';toggleModal('interactiveActionModal',true);fiscalAllocationPreview();return true;
 }
 function fiscalAllocationPreview(){
-    var total=Array.from(document.querySelectorAll('.min-budget-slider')).reduce(function(s,el){return s+Number(el.value)/1000;},0),b=fiscalBudgetForYear(state.year),host=document.getElementById('budgetRemainingDisplay');
-    var quality=typeof sectorManagementAnnualPublicCost==='function'?sectorManagementAnnualPublicCost(state):0;
-    if(host)host.textContent='Ministritë: €'+(total*1000).toFixed(2)+'M · Cilësia sektoriale: €'+(quality*1000).toFixed(2)+'M · Gjithsej operativ: €'+((total+quality)*1000).toFixed(2)+'M'+(b?.status==='APPROVED'?' · Kufiri operativ i votuar: €'+((b.plannedB-b.capitalB-(b.interestB||0)-(b.veteransB||0)-(b.northB||0)-(b.generalStrikeB||0)-(b.laborB||0)-(b.highwayB||0)-(b.akpB||0)-(b.euB||0))*1000).toFixed(2)+'M.':'. Miratimi vjetor parlamentar shfaqet veçmas.');return total;
+    var total=Array.from(document.querySelectorAll('.min-budget-slider')).reduce(function(sum,el){return sum+Number(el.value)/1000;},0),host=document.getElementById('budgetRemainingDisplay'),quality=typeof sectorManagementAnnualPublicCost==='function'?sectorManagementAnnualPublicCost(state):0;
+    if(host)host.textContent='Ndarjet e ministrive: \u20ac'+(total*1000).toFixed(2)+'M / \u20ac'+(fiscalMinistryEnvelope(state)*1000).toFixed(2)+'M \u00b7 Cil\u00ebsia sektoriale: \u20ac'+(quality*1000).toFixed(2)+'M n\u00eb vit (financohet ve\u00e7mas nga arka).';return total;
 }
 function fiscalConfirmAllocations(){
     if(!assertGovernmentAuthority('Konfirmimi i planit të ministrive'))return false;
@@ -325,9 +366,9 @@ function fiscalConfirmAllocations(){
     if(typeof activeIMFPackage==='function'&&activeIMFPackage(state)&&rows.some(r=>activeIMFPackage(state).ceilings[state.ministries[r.index].id]!==undefined&&r.amount>state.ministries[r.index].budget)){showToast('FMN ndalon rritjet e ndarjeve gjate austeritetit.');return false;}
     var total=rows.reduce(function(s,r){return s+r.amount/1000;},0),b=fiscalBudgetForYear(state.year);
     var sectorQualityB=typeof sectorManagementAnnualPublicCost==='function'?sectorManagementAnnualPublicCost(state):0;
-    if(b?.status==='APPROVED' && total+sectorQualityB>b.plannedB-b.capitalB-(b.interestB||0)-(b.veteransB||0)-(b.northB||0)-(b.generalStrikeB||0)-(b.laborB||0)-(b.highwayB||0)-(b.akpB||0)-(b.euB||0)-(b.expansionB||0)+(b.expansionSavingsB||0)+1e-9){showToast('Ndarjet dhe cilësia sektoriale kalojnë kufirin operativ të votuar.');return false;}
+    if(b?.status==='APPROVED' && total>fiscalMinistryEnvelope(state)){showToast('Ndarjet kalojnë planin e votuar dhe suficitin e bartur.');return false;}
     if(rows.every(function(r){return state.ministries[r.index].budget===r.amount;})){showToast('Nuk ka ndryshim të planit.');return false;}
-    return fiscalCommit(function(){rows.forEach(function(r){state.ministries[r.index].budget=r.amount;});state.plannedExpenses=fiscalRound(total+sectorQualityB+(b?.capitalB||0)+(b?.interestB||0)+veteransAnnualCost(state)+northAnnualCost(state)+generalStrikeAnnualCost(state)+laborSubsidyWeekly(state)*FISCAL_WEEKS+highwayWeeklyCost(state)*FISCAL_WEEKS+sovereignWeeklyCost(state)*FISCAL_WEEKS-rtkAnnualSavings(state)+sectorExpansionAnnualNet(state));state.historyLog.unshift(state.year+' [Financat]: Ndarjet e ministrive u riplanifikuan; nuk u krye pagesë ose rimbursim.');});
+    return fiscalCommit(function(){rows.forEach(function(r){state.ministries[r.index].budget=r.amount;});state.plannedExpenses=fiscalRound(total+sectorQualityB+fiscalCapitalShift(state)+(b?.capitalB||0)+(b?.interestB||0)+veteransAnnualCost(state)+northAnnualCost(state)+generalStrikeAnnualCost(state)+laborSubsidyWeekly(state)*FISCAL_WEEKS+highwayWeeklyCost(state)*FISCAL_WEEKS+sovereignWeeklyCost(state)*FISCAL_WEEKS-rtkAnnualSavings(state)+sectorExpansionAnnualNet(state));state.historyLog.unshift(state.year+' [Financat]: Ndarjet e ministrive u riplanifikuan; nuk u krye pagesë ose rimbursim.');});
 }
 function fiscalAnnualBudgetForm(revisionId){
     if(!assertGovernmentAuthority('Përgatitja e projektbuxhetit'))return false;
@@ -371,19 +412,20 @@ function prepareAnnualBudget(year,allocations,capitalB,revisionId){
 function fiscalAnnualBudgetResult(law,result){
     if(!law.annualBudgetYear || !_committingVote || !state.pendingVote)return;
     var b=state.publicFinance.budgets[law.annualBudgetYear];if(!b || b.lawId!==law.id)return;
-    Object.assign(b,law.annualBudgetPlan);b.status=result.passed?'APPROVED':'REJECTED';b.voteTurn=state.turnCount;
+    Object.assign(b,law.annualBudgetPlan);b.status=result.passed?'APPROVED':'REJECTED';b.voteTurn=state.turnCount;if(result.passed&&b.year===state.year)b.rolloverB=fiscalRolloverFromLastYear(b.year,state);
     b.votes=b.votes || [];b.votes.push({lawId:law.id,turn:state.turnCount,pro:result.pro,kunder:result.kunder,abstenim:result.abstenim,mungese:result.mungese,passed:result.passed});
     if(result.passed && b.year===state.year){b.allocations.forEach(function(a){var m=state.ministries.find(function(m){return m.id===a.id;});if(m)m.budget=typeof imfEffectiveMinistryBudget==='function'?imfEffectiveMinistryBudget(state,m.id,a.budgetM):a.budgetM;});state.plannedExpenses=b.plannedB;}
 }
 function renderPublicFinance(){
+    if(typeof renderFinanceTimeline==='function')renderFinanceTimeline();
     var economicOpen=document.getElementById('uxEconomicModel')?.open;
     var householdDetails=document.getElementById('householdEconomyDetails'),householdOpen=householdDetails?.open;
     var householdFocused=householdDetails?.querySelector?.('summary')===document.activeElement && !!document.activeElement;
     var host=document.getElementById('fiscalPanelContainer');if(!host)return;var f=state.publicFinance,e=catalogEscape,b=fiscalBudgetForYear(state.year),money=function(n){return '€'+(n*1000).toFixed(2)+'M';},balance=calculateBudgetBalance();
     function k(label,value,sub){return '<div class="fiscal-kpi"><div class="fiscal-kpi-label">'+label+'</div><div class="fiscal-kpi-value">'+value+'</div><div class="fiscal-kpi-sub">'+sub+'</div></div>';}
     var budgetLabels={LEGACY:'Financim i trashëguar; pa votim të regjistruar',MISSING:'Pa buxhet të miratuar',DRAFT:'Në përgatitje',SUBMITTED:'Dërguar në Kuvend',UNDER_REVIEW:'Në shqyrtim',SCHEDULED:'Në pritje të votimit',APPROVED:'I miratuar',REJECTED:'I refuzuar',WITHDRAWN:'I tërhequr'};
-    var html='<div class="fiscal11"><h2>Financat publike · '+state.year+'</h2><p>'+e(budgetLabels[b?.status || 'MISSING'])+'. '+(b?.status==='MISSING'?'Huaja e likuiditetit mund të shqyrtohet më poshtë, por nuk zëvendëson miratimin e buxhetit. Arka, kontratat dhe detyrimet ruhen.':'')+'</p><div class="fiscal-kpi-grid">'+k('Mjetet e lira',money(state.budgetTotalB),'Arka ekzistuese; nuk është tavani vjetor')+k('Plani vjetor',money(b?.plannedB||0),b?.status==='APPROVED'?'I votuar nga Kuvendi':'Pa miratim parlamentar të regjistruar')+k('Të hyra të realizuara',money(state.realizedRevenues),'Arkëtimet e vitit; huamarrja përjashtohet')+k('Pagesa të realizuara',money(state.realizedExpenses),'Përfshin financimin e zotuar paraprakisht')+k(balance>=0?'Suficit':'Deficit',money(balance),'Të hyrat minus pagesat')+k('Borxhi publik',money(state.publicDebtPct/100*FISCAL_GDP_B),state.publicDebtPct.toFixed(2)+'% e bazës ekonomike të modelit')+k('Rezerva',money(state.fiscalReserve),'Mjetet janë të ndara nga arka')+k('Detyrime të papaguara',money(f.arrearsB),'Pagesat javore që nuk u mbuluan')+'</div><p>Të hyrat vjetore të pritshme nga ATK dhe Dogana: '+money(state.taxRevenueB)+'. Rritja ekonomike '+state.gdpGrowth.toFixed(1)+'% · Inflacioni '+state.inflation.toFixed(1)+'% · Papunësia '+state.unemployment.toFixed(1)+'% · Interesi '+state.debtInterestRate.toFixed(1)+'%. Remitancat nuk trajtohen si të hyra publike.</p>';
-    html+=fiscalWeekMarkup(state);
+    var html='<div class="fiscal11">'+(typeof fiscalFundingMarkup==='function'?fiscalFundingMarkup():'')+'<h2>Financat publike · '+state.year+'</h2><p>'+e(budgetLabels[b?.status || 'MISSING'])+'. '+(b?.status==='MISSING'?'Huaja e likuiditetit mund të shqyrtohet më poshtë, por nuk zëvendëson miratimin e buxhetit. Arka, kontratat dhe detyrimet ruhen.':'')+'</p>'+(agendaExecutive()?'<section class="card fiscal-rollover-card"><h3>Rritja e buxhetit t\u00eb ministrive</h3><p>Suficiti i bartur nga viti i kaluar: <strong>'+money(b?.rolloverB||0)+'</strong> \u00b7 Hap\u00ebsir\u00eb e mbetur p\u00ebr rritje: <strong>'+money(fiscalRolloverAvailable())+'</strong>.</p><p>Rritjet mbeten brenda kufirit t\u00eb suficitit dhe ark\u00ebs s\u00eb shtetit.</p><button class="action-btn btn-gold" onclick="fiscalAllocationForm()">Shiko dhe rrit ndarjet ministrore</button></section>':'')+'<div class="fiscal-kpi-grid">'+k('Mjetet e lira',money(state.budgetTotalB),'Arka ekzistuese; nuk është tavani vjetor')+k('Plani vjetor',money(b?.plannedB||0),b?.status==='APPROVED'?'I votuar nga Kuvendi':'Pa miratim parlamentar të regjistruar')+k('Të hyra të realizuara',money(state.realizedRevenues),'Arkëtimet e vitit; huamarrja përjashtohet')+k('Pagesa të realizuara',money(state.realizedExpenses),'Përfshin financimin e zotuar paraprakisht')+k(balance>=0?'Suficit':'Deficit',money(balance),'Të hyrat minus pagesat')+k('Borxhi publik',money(state.publicDebtPct/100*FISCAL_GDP_B),state.publicDebtPct.toFixed(2)+'% e bazës ekonomike të modelit')+k('Rezerva',money(state.fiscalReserve),'Mjetet janë të ndara nga arka')+k('Detyrime të papaguara',money(f.arrearsB),'Pagesat javore që nuk u mbuluan')+'</div><p>Të hyrat vjetore të pritshme nga ATK dhe Dogana: '+money(state.taxRevenueB)+'. Rritja ekonomike '+state.gdpGrowth.toFixed(1)+'% · Inflacioni '+state.inflation.toFixed(1)+'% · Papunësia '+state.unemployment.toFixed(1)+'% · Interesi '+state.debtInterestRate.toFixed(1)+'%. Remitancat nuk trajtohen si të hyra publike.</p>';
+    html+=municipalCollectionMarkup(state)+fiscalWeekMarkup(state);
     html+='<button class="action-btn" onclick="openCashReport()">Ku shkuan paratë? · Regjistri i pagesave</button>';
     if(typeof budgetBattleDashboardMarkup==='function')html+=budgetBattleDashboardMarkup(state);
     var capacity=fiscalBorrowingCapacity(state),audit=fiscalReconciliation(state);

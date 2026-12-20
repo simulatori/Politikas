@@ -1,3 +1,54 @@
-#politicalLifePanel{background:linear-gradient(140deg,#15231ee8,#101827ed);border:1px solid #ffffff20;border-radius:20px;padding:24px;min-width:0}.life-header{padding:22px 0}.life-header h2{font:normal clamp(1.6rem,3vw,2.5rem) Georgia,serif}.life-header p,.life-body p{color:#b7c4c1;font-size:.85rem;line-height:1.7}.life-nav{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ffffff20;padding-bottom:18px;margin-bottom:24px}.life-nav button[aria-pressed=true]{border-color:#d4b981;background:#d4b981;color:#17221c}.life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}.life-card{border:1px solid #ffffff1f;background:#ffffff07;border-radius:16px;padding:20px;min-width:0;overflow-wrap:anywhere}.life-card h3{font-size:1rem;line-height:1.5;color:#e7d5ac}.life-card button,.life-form button{margin:6px 6px 0 0;white-space:normal;min-height:44px}.life-card select,.life-form select{display:block;max-width:100%;width:100%;min-height:44px;background:#13221f;color:#f2f3ed;border:1px solid #ffffff33;border-radius:10px;padding:10px}.life-card label,.life-form label{display:block;font-size:.8rem;margin:10px 0}.life-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}.life-body progress{width:100%;height:12px;accent-color:#d4b981;margin:15px 0}.life-body dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:.8rem}.life-body dt{color:#b7c4c1}.life-body dd{margin:0;text-align:right;font-weight:700}.life-positive{color:#67d8a7}.life-negative{color:#ff9292}.life-empty{padding:30px;text-align:center;border:1px dashed #ffffff40;border-radius:16px}.life-history{border-top:1px solid #ffffff20;margin-top:24px;padding-top:20px}.life-desk-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid #ffffff20;padding-top:20px;margin-top:24px}.life-body blockquote{border-left:3px solid #d4b981;padding:12px;font-family:Georgia,serif}.life-history p{font-size:.8rem;color:#b7c4c1}
-@media(max-width:1100px){.life-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#politicalLifePanel{padding:16px}.life-grid,.life-form{grid-template-columns:minmax(0,1fr)}.life-nav{gap:6px}.life-nav button{font-size:.73rem;min-height:44px}.life-card{padding:16px}}
+.life-body p{color:#b7c4c1;font-size:.85rem;line-height:1.7}.life-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}.life-card{border:1px solid #ffffff1f;background:#ffffff07;border-radius:16px;padding:20px;min-width:0;overflow-wrap:anywhere}.life-card h3{font-size:1rem;line-height:1.5;color:#e7d5ac}.life-card button,.life-form button{margin:6px 6px 0 0;white-space:normal;min-height:44px}.life-card select,.life-form select{display:block;max-width:100%;width:100%;min-height:44px;background:#13221f;color:#f2f3ed;border:1px solid #ffffff33;border-radius:10px;padding:10px}.life-card label,.life-form label{display:block;font-size:.8rem;margin:10px 0}.life-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}.life-body progress{width:100%;height:12px;accent-color:#d4b981;margin:15px 0}.life-body dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:.8rem}.life-body dt{color:#b7c4c1}.life-body dd{margin:0;text-align:right;font-weight:700}.life-positive{color:#67d8a7}.life-negative{color:#ff9292}.life-empty{padding:30px;text-align:center;border:1px dashed #ffffff40;border-radius:16px}.life-history{border-top:1px solid #ffffff20;margin-top:24px;padding-top:20px}.life-desk-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid #ffffff20;padding-top:20px;margin-top:24px}.life-body blockquote{border-left:3px solid #d4b981;padding:12px;font-family:Georgia,serif}.life-history p{font-size:.8rem;color:#b7c4c1}
+@media(max-width:1100px){.life-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#politicalLifePanel{padding:16px}.life-grid,.life-form{grid-template-columns:minmax(0,1fr)}.life-card{padding:16px}}
 .social-family-time,.social-law-durability,.social-programmes,.social-mayors{margin:12px 0;padding:12px 0;border-top:1px solid #ffffff20}.social-family-time summary,.social-law-durability summary,.social-programmes>summary,.social-mayors>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;line-height:1.5;color:#e7d5ac}.social-review{margin:18px 0;background:#13221f;border-color:#d4b98166}.social-review select{width:100%;max-width:100%;min-height:44px;padding:10px;background:#13221f;color:#f2f3ed;border:1px solid #ffffff33;border-radius:10px}.social-review label{display:block;margin:12px 0}.social-review button{min-height:44px;white-space:normal}.social-impact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.social-impact-grid>div{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #ffffff20;border-radius:10px;min-width:0}.social-readiness{padding-left:20px;line-height:1.8}.social-review details summary{min-height:44px;cursor:pointer}.social-law-durability small,.social-family-time small{display:block;line-height:1.6;color:#b7c4c1}@media(max-width:600px){.social-impact-grid{grid-template-columns:minmax(0,1fr)}.social-review{padding:14px;overflow-wrap:anywhere}}
+
+/* Shteti i gjallë */
+#politicalLifePanel{
+  --life-color:#80baff;
+  min-width:0;padding:clamp(12px,2vw,24px);border-radius:18px;
+  color:#edf4ff;background:#101a2a;border:1px solid #33445b;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--life-color) 8%,#101a2a),#101a2a 420px);
+}
+#politicalLifePanel :is(.life-header,.life-status,.life-sections,.life-nav){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#politicalLifePanel .life-status span{color:#b6c7dc;font-weight:500}
+#tab-dashboard #politicalLifeTab{color:#73e5ce;border-color:#397a74;background:#0d282e}
+#tab-dashboard #politicalLifeTab:is(.active,:hover){color:#a5f8e5;background:#12443f;border-color:#50cdb4;box-shadow:0 0 14px #59dcc01c}
+#politicalLifePanel .life-header{justify-content:space-between;margin:0 0 10px;padding:0;gap:4px 12px}
+#politicalLifePanel :is(.life-header,nav) button{cursor:pointer;min-width:0;min-height:44px;white-space:normal;line-height:1.3;font:inherit;font-weight:600;font-size:14px}
+#politicalLifePanel :is(.life-header,nav) button:focus-visible{outline:2px solid white;outline-offset:2px}
+#politicalLifePanel .life-back{background:transparent;border:0;padding:0;color:#c3d1e7}
+#politicalLifePanel .life-back:hover{color:white;text-decoration:underline}
+#politicalLifePanel .life-status{color:var(--life-color);font-size:13px;font-weight:600}
+#politicalLifePanel .life-sections button{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  flex:1 1 0;padding:14px 6px;background:#162237;color:var(--section);
+  border:1px solid color-mix(in srgb,var(--section) 36%,#14243b);border-radius:12px;
+  background:color-mix(in srgb,var(--section) 9%,#0b1526);
+}
+#politicalLifePanel .life-sections button:hover{border-color:var(--section)}
+#politicalLifePanel .life-sections button[aria-pressed=true]{background:var(--section);color:#09192a;border-color:var(--section);font-weight:750}
+.life-sections svg{width:21px;height:21px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#politicalLifePanel .life-nav{gap:4px;margin:10px 0 20px;padding-bottom:10px;border-bottom:1px solid #93b0d336}
+#politicalLifePanel .life-nav button{padding:9px 14px;color:#c1cee1;background:transparent;border:1px solid transparent;border-radius:9px;font-size:13px}
+#politicalLifePanel .life-nav button:hover{background:#ffffff0d;color:white}
+#politicalLifePanel .life-nav button[aria-pressed=true]{color:var(--life-color);background:color-mix(in srgb,var(--life-color) 13%,#101a2a);box-shadow:inset 0 -2px var(--life-color)}
+#politicalLifePanel .life-body>h2{font-size:clamp(19px,2vw,25px);line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}
+#politicalLifePanel .life-card{background:#142135;border-color:#35455b}
+#politicalLifePanel .life-card h3,#politicalLifePanel .life-history>summary{color:var(--life-color)}
+#politicalLifePanel .life-body progress{accent-color:var(--life-color)}
+#politicalLifePanel :is(.life-form,.life-card) select{background:#101b2d;color:#e1edff}
+#politicalLifePanel .life-body{overflow-wrap:anywhere;min-width:0}
+#politicalLifePanel .life-body button{min-height:44px;max-width:100%;white-space:normal}
+@media(max-width:1000px){
+  #politicalLifePanel .life-sections button{flex-direction:column;font-size:12px;gap:5px;padding:10px 3px}
+  #politicalLifePanel .life-sections{gap:5px}
+}
+@media(max-width:620px){
+  #politicalLifePanel .life-sections button{flex:1 1 28%;padding:8px 3px}
+  #politicalLifePanel .life-sections button:nth-child(n+4){flex-direction:row}
+  #politicalLifePanel .life-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+  #politicalLifePanel .life-nav button{background:#ffffff06;font-size:12px;padding:6px}
+  #politicalLifePanel .life-nav button:last-child:nth-child(odd){grid-column:1/-1}
+  #politicalLifePanel .life-back,#politicalLifePanel .life-status{font-size:12px}
+  #politicalLifePanel .life-status{width:100%;justify-content:space-between;margin-bottom:6px}
+}

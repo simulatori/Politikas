@@ -21,7 +21,7 @@ function proposeStrategicLaw(kind,amountB=.3){
 }
 function strategicBondAllowed(st,amount){return fiscalBorrowingAllowed(st,amount)&&fiscalAnnualInterestB(st)+amount*.05<=st.taxRevenueB*FISCAL_BORROWING_RULES.interestRevenueShare+1e-9;}
 function strategicZoneCandidates(st){return (st.foreignInvestments?.bidders||[]).filter(b=>b.revealed&&['SIGNED','COMPLETED'].includes(b.status)&&fdiBidderTerms(b)?.capitalB>=.1);}
-function strategicLicencePrice(b){return fiscalRound(Math.min(.15,Math.max(.025,fdiBidderTerms(b).capitalB*.2)));}
+function strategicLicencePrice(b){return fiscalRound(Math.min(.15,Math.max(.025,fdiBaseTerms(b).capitalB*.2)));}
 function activateStrategicLaw(l){
     const r=l?.strategicFinance;if(!r||r.receiptId||l.status!=='PASSED'||!l.applied||courtLawFrozen(l,state))return false;
     if(r.kind==='CONFISCATION'){r.status='RECOVERY_PENDING';return false;}
@@ -73,9 +73,9 @@ function processStrategicEconomyWeek(turn){
         }
     }
 }
-function strategicZoneAnnualAdjustment(st){
+function strategicZoneAnnualAdjustment(st,bidderId){
     return strategicLaws(st).filter(l=>l.strategicFinance.kind==='ZONE'&&l.status==='PASSED'&&!courtLawFrozen(l,st)).reduce((sum,l)=>{
-        const r=l.strategicFinance,b=(st.foreignInvestments?.bidders||[]).find(b=>b.id===r.bidderId);if(!r.receiptId||!b||b.status!=='COMPLETED'||r.status==='REVOKED')return sum;
+        const r=l.strategicFinance,b=(st.foreignInvestments?.bidders||[]).find(b=>b.id===r.bidderId);if(bidderId!==undefined&&r.bidderId!==bidderId)return sum;if(!r.receiptId||!b||b.status!=='COMPLETED'||r.status==='REVOKED')return sum;
         const exemption=st.turnCount<r.taxHolidayUntil?fdiBidderTerms(b).weeklyTaxB*FISCAL_WEEKS:0,spillover=st.turnCount-r.activatedTurn>=12?.001*FISCAL_WEEKS:0;
         return sum-exemption+spillover;
     },0);

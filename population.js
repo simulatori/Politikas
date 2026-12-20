@@ -17,6 +17,10 @@ function processPopulationWeek(turn){
     if(turn!==p.lastTurn+1)throw Error('Popullsia kërkon javë të njëpasnjëshme.');
     var funded=familyFundedCount(state),health=sectorManagementAverage(state,'sec_health'),education=sectorManagementAverage(state,'sec_edu'),quality=Math.max(0,4-health)+Math.max(0,4-education);
     var stress=(Math.max(0,40-state.approval)*.00004+Math.max(0,state.unemployment-POPULATION_HIGH_UNEMPLOYMENT)*.00005+Math.max(0,salaryMigrationFactor(state)-1)*.0005)*(1+quality*.15)/(1+funded*.5),rate=laborExodusStopped(state)?0:Math.min(.0025,stress)*sectorExpansionMigrationFactor(state)*salaryMigrationFactor(state)*(1-(fieldState(state)?.housingRelief||0)*.002),before=p.citizens;
+    if(livingPressure(state,turn-1).young&&!laborExodusStopped(state)){
+        const householdRate=.0001*sectorExpansionMigrationFactor(state)*(1-(fieldState(state)?.housingRelief||0)*.002);
+        rate=Math.max(rate,householdRate);
+    }
     var loss=rate>0?Math.min(before-1,Math.max(1,Math.floor(before*rate))):0;
     var stable=state.approval>=40&&state.unemployment<15&&health>=4&&education>=4,born=100+(stable?funded*75:funded*15),died=100;
     p.births=(p.births||0)+born;p.deaths=(p.deaths||0)+died;p.citizens+=born-died-loss;p.emigrated+=loss;p.lastEmigrants=loss;p.lastTurn=turn;p.history.push({turn,before,after:p.citizens,lost:loss,born,died});p.history=p.history.slice(-48);

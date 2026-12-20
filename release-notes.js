@@ -1,8 +1,193 @@
 /* Acknowledgement belongs to the browser, not a campaign/save or cache version. */
 (function(){
  'use strict';
- const release='2026-12-02-v145',key='republika:release-notes:'+release;
+ const release='2026-12-20-v190',key='republika:release-notes:'+release;
  const groups=[
+  {
+    title:'Propozimet e komunave dhe inkasimi javor',
+    intro:'Te Zhvillimi mund të kërkosh asfaltim, të shqyrtosh propozimet e kryetarëve dhe të vendosësh për grantet.',
+    items:['Prano kërkesën për shqyrtim, refuzoje ose shtyje. Pas një jave mund ta miratosh grantin. Vetëm ndarja e fondeve e ngarkon buxhetin.','Te Shërbimet ose Zhvillimi aktivizo inkasimin javor. Programi ndihmon ATK-në të mbledhë një pjesë të tatimeve të humbura nga informaliteti. Shuma ndryshon me ekonominë dhe cilësinë e shërbimeve.']
+  },
+  {
+    title:'Rrugë, ura dhe tunele në 1 469 vendbanime',
+    intro:'Te Zhvillimi zgjidh “Vendbanimet · Planifiko rrugë”. Zgjidh llojin e projektit dhe shto nga 2 deri në 8 pika.',
+    items:['Për rrugë lokale zgjidh vendbanime të së njëjtës komunë. Për rrugë rajonale dhe autostrada nisja dhe destinacioni duhet të jenë në komuna të ndryshme.','Autostradat kalojnë në tender. Rrugët e tjera, urat dhe tunelet përdorin formularin e zhvillimit. Cakto koston e javët, pastaj ruaj draftin ose financo punimet. Kliko trasenë për të hapur draftin ose kantierin 3D.']
+  },
+  {
+    title:'Projektet që kërkojnë vëmendje',
+    intro:'Te Zhvillimi, njoftimi mbi hartë të çon te projektet e vonuara, të bllokuara ose në pritje të hapjes.',
+    items:['Për autostradat dhe hekurudhat kontrollo arsyen, afatin fillestar, kontraktorin dhe pagesën e kontratës. Kliko emrin e projektit për të hapur dosjen dhe veprimet e lejuara.','Kur ndërtesa arrin 100%, zgjidh “Kontrollo kushtet e hapjes” për të parë a ka personel, energji dhe financim të mjaftueshëm për shërbim.']
+  },
+  {
+    title:'Punimet në 3D',
+    intro:'Te Zhvillimi hap Hartën 3D të punimeve. Zgjidh komunën dhe gjendjen e punimeve për të parë sa projekte po ndërtohen, sa janë bllokuar dhe sa kanë përfunduar.',
+    items:['Tërhiq hartën për ta zhvendosur ose zgjidh Rrotullo për ta parë nga një kënd tjetër. Zmadho me dy gishta ose me rrotën e mausit. Butoni Rikthe e qendërzon hartën.','Prek një pikë me numër për t’i parë të gjitha projektet e komunës. Kur kthehesh nga kantieri, harta ruan pozicionin, këndin dhe zmadhimin. Traseja mes komunave është skematike.']
+  },
+  {
+    title:'Java ime',
+    intro:'Takimet, vizitat, kontratat dhe konferencat nuk kanë më një kufi të përbashkët javor.',
+    items:['Te Shteti i gjallë → Jeta politike → Java ime gjen kalendarin, agjendën dhe veprimet e javës. Afatet dhe kostot financiare vazhdojnë të vlejnë.']
+  },
+  {
+    title:'Shteti i gjallë',
+    intro:'Tani 17 rubrikat janë ndarë në pesë grupe me ngjyra dhe ikona të dallueshme.',
+    items:['Kur kthehesh te një grup gjatë lojës, hapet rubrika që pe të fundit.']
+  },
+  {
+    title:'Konferenca LIVE',
+    intro:'Gazetarët marrin fjalën në sallë dhe mund të kërkojnë sqarime kur shmang pyetjen.',
+    items:['Përgjigju me fjalët e tua ose zgjidh një qëndrim. Në fund mund të shohësh reagimet, zotimet dhe pyetjet e hapura.']
+  },
+  {
+    title:'Konferencat për media dhe debatet televizive',
+    intro:'Pyetjet lidhen me vendimin që ke marrë dhe me shifrat e regjistruara në atë moment.',
+    items:['Në studio, moderatorja vazhdon me pyetje për zbatimin, koston dhe përgjegjësinë.']
+  },
+  {
+    title:'Negociatat politike dhe diplomatike',
+    intro:'Liderët diskutojnë për mbështetjen në Kuvend. Me delegacionet mund të koordinoni qëndrimet dhe të sqaroni afatet.',
+    items:['Kur e mbyll vizitën pa marrëveshje, nuk merr përsipër dorëzimin e dosjes.']
+  },
+  {
+    title:'Takimet në agjendë',
+    intro:'Në takimet e reja, pyetja e dytë varet nga përgjigjja jote e parë.',
+    items:['Në negociata e sheh koston e kompromisit dhe reagimin e palës tjetër para propozimit të radhës.']
+  },
+  {
+    title:'Pagat dhe standardi i jetesës',
+    intro:'Te Familjet mund të krahasosh pagën e paguar në prodhim, papunësinë, inflacionin dhe ndryshimin e shportës për pesë familjet e simuluara.',
+    items:['Grafiku tregon sa familje nuk i mbulojnë shpenzimet çdo javë. Deficiti i zgjatur mund të ndikojë në përkrahjen politike, emigrimin dhe protestat ekonomike.']
+  },
+  {
+    title:'Kur rrezikohet një fabrikë',
+    intro:'Kontrollo filtrin “Për vëmendje” te Qendra e investimeve. Hap raportin e kompanisë për të parë shkakun, punësimin dhe afatin e reagimit.',
+    items:['Në simulim, tatimi në fitim prej 20% e lart, mungesa e energjisë ose paqëndrueshmëria politike mund të ulin prodhimin dhe tatimet e ardhshme.','Negocio tri javë shtesë. Pas dy javësh pa probleme kompania mund të rikthejë punëtorët. Një rival me ofertë më të mirë mund ta tërheqë fabrikën pas një krize të gjatë.']
+  },
+  {
+    title:'Gara rajonale për investime',
+    intro:'Krahaso ofertën e Kosovës me dy tregje fiktive. Çdo sektor i vlerëson ndryshe tatimet, energjinë, rrugët, fuqinë punëtore dhe stabilitetin.',
+    items:['Te Nata e vendimit shih si ndryshon vlerësimi me secilën zgjedhje, para se të dorëzosh paketën.','Për zgjerimet, investitori e shqyrton kundërofertën javën tjetër.']
+  },
+  {
+    title:'Parqet industriale',
+    intro:'Zgjidh komunën në Qendrën e investimeve, shqyrto parcelën dhe financo ndërtimin e parkut.',
+    items:['Parku i përfunduar hyn në listën e komunave për negociatat e reja. Dy vendet shtesë kërkojnë energji të lirë në rrjet.']
+  },
+  {
+    title:'Qendra e investimeve',
+    intro:'Te investimet e huaja, zgjidh një komunë në hartë për të parë kompanitë, vendet e punës dhe tatimet e arkëtuara.',
+    items:['Filtro punimet dhe rastet që kërkojnë vëmendje. Nga lista mund të hapësh raportin e kompanisë për të negociuar zgjerimin.']
+  },
+  {
+    title:'Zgjerimi i kompanive në punë',
+    intro:'Hap raportin e kompanisë te investimet e huaja. Mund të nënshkruash menjëherë ose të negociosh një kosto më të ulët publike.',
+    items:['Pas kundërofertës, përgjigjja vjen javën tjetër. Nëse skadon afati, zgjerimi kalon në tregun fqinj.','Punësimi rritet në përfundim të punimeve. Tatimi shtesë fillon javën pasuese.']
+  },
+  {
+    title:'Investitorët · tatimet sipas kompanisë',
+    intro:'Krahaso tatimet e pritshme kur zgjedh komunën. Pas përfundimit të punimeve, hap kompaninë për të parë arkëtimet mujore.',
+    items:[
+      'Raporti tregon komunën, punësimin, fondet në pritje dhe dëftesat e arkës. Pagesat e vjetra pa të dhëna sipas kompanisë mbeten të veçuara.',
+      'Tatimi mujor i kontratës tani tregon katër javë pune. Shuma reale varet nga kushtet gjatë muajit.'
+    ]
+  },
+  {
+    title:'Mbledhjet e Qeverisë · nga propozimi te punimet',
+    intro:'Zgjidh pikën e rendit të ditës dhe krahaso variantet me fondet e ministrisë.',
+    items:[
+      'Propozo një ndërtim sektorial gjatë mbledhjes. Shiko çmimin, javët e punës dhe kushtet para se ta financosh.',
+      'Te Qeveria gjen procesverbalet, pagesat e ndërtimit dhe ecurinë e punimeve.'
+    ]
+  },
+  {
+    title:'Qendra e Kryeministrit',
+    intro:'Te Qendra e Situatës hap dosjet për vendim, raportet e ministrave, projektet në pritje dhe fondet e ministrive.',
+    items:[
+      'Hap një pengesë për të parë projektin ose procedurën përkatëse. Raportet nën 60 pikë dhe ministrat në provë shfaqen të parët.',
+      'Te fondet shiko ndarjen, shpenzimet dhe sa ka mbetur për secilën ministri. Zgjidh një ministri për të hapur profilin.'
+    ]
+  },
+  {
+    title:'Kabineti · fondet dhe projektet në një vend',
+    intro:'Te Qeveria → Ministrat kërko sipas emrit, ministrisë ose partisë.',
+    items:[
+      'Lista tregon fondet e disponueshme pas shpenzimeve. Hap profilin për ndarjen buxhetore, planin dhe raportin e ministrit.',
+      'Filtro ministritë me projekte aktive, pa fonde të lira ose me çështje për shqyrtim. Nga profili hap sektorët dhe dosjet e transportit.'
+    ]
+  },
+  {
+    title:'Kuvendi · 120 ulëse interaktive',
+    intro:'Te skema e ulëseve zgjidh një deputet për profilin ose zmadho sallën për ta parë nga afër.',
+    items:[
+      'Ndiq votat për projektligjet, Qeverinë dhe mocionet e mosbesimit. Kthehu te votimi i fundit publik për të parë si votoi secili.',
+      'Votimi i fshehtë i Presidentit shfaq vetëm totalet. Skema është paraqitje e simuluar e sallës.'
+    ]
+  },
+  {
+    title:'Gjykimi i tenderëve të transportit',
+    intro:'Dosja e projektit tregon aktakuzën, seancën, provat dhe vendimin e simuluar.',
+    items:[
+      'Në rast dënimi kompania përjashtohet nga tenderët e rinj të autostradave dhe hekurudhave për 12 javë. Punimet aktive vazhdojnë.',
+      'Kur provohet pagesa e fshehtë për partinë, buxheti merr vetëm fondet e konfiskuara realisht në lojë.'
+    ]
+  },
+  {
+    title:'Mbikëqyrja e tenderëve të transportit',
+    intro:'Hap dosjen nga harta ose nga Mbikëqyrja e Tenderëve te Qeveria.',
+    items:[
+      'Kërko auditim pa ndalur punimet. Favorizimi i një kompanie sjell ankesë dhe bllokim për katër javë nga nënshkrimi.',
+      'Në simulim prokuroria heton referimet. Dosja tregon ecurinë dhe pasojat politike. Dërgimi në gjykatë nuk përcakton fajësi.'
+    ]
+  },
+  {
+    title:'Kontraktorët e rrugëve dhe hekurudhave',
+    intro:'Krahaso çmimin, afatin, reputacionin dhe ngarkesën e kompanive të simuluara.',
+    items:[
+      'Të dy sektorët ndajnë kapacitetet e kontraktorëve. Punimet e përfunduara e rrisin reputacionin, ndërsa vonesat e ulin.',
+      'Në dosje shihen penalitetet e arkëtuara. Në rast falimentimi, garantuesi vazhdon punimet pa një pagesë të dytë.'
+    ]
+  },
+  {
+    title:'Autostradat dhe hekurudhat · para punimeve',
+    intro:'Hap dosjen nga harta për të parë kur përfundon konsultimi me komunat dhe kur pritet leja.',
+    items:[
+      'Kontratat e reja përfshijnë 2 ose 4 javë përgatitje në simulim. Kontratat e ruajtura vazhdojnë sipas afatit të mëparshëm.',
+      'Nga dosja mund të hapësh rast shpronësimi. Krahaso koston, afatin dhe rrezikun gjyqësor para vendimit.'
+    ]
+  },
+  {
+    title:'Hekurudhat · nga propozimi te shërbimi',
+    intro:'Te Transporti dhe Flotat ose te harta e zhvillimit propozo një linjë dhe zgjidh stacionet.',
+    items:[
+      ['Alternativat','Nis nga një prej dy referencave të Linjës 10 ose vendos komunat, buxhetin dhe afatin e skenarit tënd.'],
+      ['Operimi','Shpall tenderin, krahaso ofertat pas një jave dhe vendos për hapjen pas punimeve. Shërbimi lidhet me trenat dhe mirëmbajtjen e financuar.']
+    ]
+  },
+  {
+    title:'Autostradat në hartë',
+    intro:'Te Zhvillimi zgjidh një komunë dhe nis tenderin ose hap një lidhje ekzistuese.',
+    items:[
+      ['Dy komuna, një kontratë','Lidhja skematike shfaq progresin e punimeve. Projekti figuron në të dyja komunat dhe numërohet një herë në vend.'],
+      ['Hapja për qarkullim','Kontrollo pagesat, kushtet e hapjes dhe riparimet në dosjen e autostradës.']
+    ]
+  },
+  {
+    title:'Profili i komunës',
+    intro:'Hape profilin nga harta politike ose te Zhvillimi.',
+    items:[
+      ['Buxheti dhe investimet','Shiko grantet e paguara, financimin nga marrëveshjet dhe shpenzimet e kontratave qeveritare.'],
+      ['Vetëqeverisja','Shiko kompetencat lokale dhe numrin e ulëseve të kuvendit komunal për vitin 2025.']
+    ]
+  },
+  {
+    title:'Harta e Kosovës · 38 komuna',
+    intro:'Te Komunat dhe Zhvillimi mund të shqyrtosh të njëjtin territor nga dy këndvështrime.',
+    items:[
+      ['Pushteti lokal','Ngjyrat tregojnë partinë e kryetarit. Legjenda numëron komunat që udhëheq secila parti në lojë.'],
+      ['Punimet dhe investitorët','Te Zhvillimi mund t’i shfaqësh veçmas emrat, punimet publike dhe investimet e huaja. Shenjat tregojnë komunën ku zhvillohet projekti.'],
+      ['Lëvizja','Zgjidh komunën dhe shtyp + për ta zmadhuar. Tërhiq hartën për të lëvizur. Butoni me shtëpi të kthen te harta e plotë.']
+    ]
+  },
   {
     "title": "Rrjeti Social sipas situatës",
     "intro": "Postime të përgatitura me kuptim dhe identitet vizual më të qartë.",
@@ -63,7 +248,7 @@
   dialog=document.getElementById('releaseNotesDialog');if(!dialog||typeof dialog.showModal!=='function'||dialog.open)return false;
   const host=document.getElementById('releaseNotesGroups');
   host.replaceChildren();
-  for(const group of groups){const details=node('details',null,'release-notes-group'),summary=node('summary');summary.append(node('span',group.title,'release-notes-group-title'),node('span',group.intro,'release-notes-group-intro'));const list=node('ul');for(const [title,description] of group.items){const item=node('li');item.append(node('strong',title),node('p',description));list.append(item);}details.append(summary,list);host.append(details);}
+  for(const group of groups){const details=node('details',null,'release-notes-group'),summary=node('summary');summary.append(node('span',group.title,'release-notes-group-title'),node('span',group.intro,'release-notes-group-intro'));const list=node('ul');for(const entry of group.items){const item=node('li');if(typeof entry==='string')item.append(node('p',entry));else item.append(node('strong',entry[0]),node('p',entry[1]));list.append(item);}details.append(summary,list);host.append(details);}
   previousFocus=document.activeElement;
   dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
   dialog.addEventListener('close',closed,{once:true});
