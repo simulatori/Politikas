@@ -32,6 +32,10 @@ function foreignInvitationCriteria(r,st=state){
   add('BLOCKS','Kushtet politike dhe ndërkombëtare',!blocked&&!risk,risk||(blocked?'Bllokim ndërkombëtar':'Pa bllokim'),'Pa izolim ose bllokim aktiv','SECURITY');
   add('ARREARS','Detyrimet e papaguara',st.publicFinance.arrearsB<=1e-8,enterpriseMoney(st.publicFinance.arrearsB),'€0','FISCAL');
   if(!b?.startTurn){const check=st===state?fiscalSpendingCheck(i.cofinanceB,true):{allowed:true};add('FUNDING','Bashkëfinancimi publik',check.allowed&&st.budgetTotalB>=i.cofinanceB,check.allowed?enterpriseMoney(st.budgetTotalB):check.message,enterpriseMoney(i.cofinanceB)+' të autorizuara','FISCAL');}
+  if(b?.status==='HIDDEN'&&b.regionalVersion===1){
+   const offer=regionalOffer(st,b);
+   add('REGION','Gara rajonale',offer.win,offer.score+' / 100',offer.best.score+' / 100','PROJECT');
+  }
   if(b?.status==='NEGOTIATING'){
    const site=socioSite(b.id,st);add('SITE','Komuna dhe parcela e investimit',!!site,site?socioName(st,site):'Vendndodhja ende nuk është zgjedhur','Vendim për komunën dhe parcelë të lirë','SITE');
    add('INFRA','Infrastruktura publike',b.infrastructureElapsed>=i.publicWeeks,b.infrastructureElapsed+'/'+i.publicWeeks+' javë',i.publicWeeks+' javë punime','INFRASTRUCTURE');
@@ -124,7 +128,7 @@ function inboundNativeCampaignValid(st,c){const r=foreignInvitation(c.inboundOff
 const invitationSectorReady=fdiBidderSectorReady,invitationSigningReason=bidderSigningReason,invitationStartBidder=startBidderNegotiation;
 fdiBidderSectorReady=function(i,m){return invitationSectorReady(i,m)&&(!i.inboundOnly||m.sec_energy>=i.minimumEnergy);};
 bidderSigningReason=function(b,st){const base=invitationSigningReason(b,st);if(base)return base;const r=foreignInvitationForBidder(b,st);if(r&&foreignRelation(foreignDefinition(r),st)<55)return 'Marrëdhëniet me partnerin janë nën 55/100.';return '';};
-startBidderNegotiation=function(id,revision){const b=state.foreignInvestments?.bidders.find(b=>b.id===id),r=b&&foreignInvitationForBidder(b);if(r&&foreignInvitationCriteria(r).some(c=>!c.ok&&!(c.id==='NIGHT'&&decisionNightMutation))){showToast('Kushtet e ofertës kanë ndryshuar. Kontrollo kriteret përpara bashkëfinancimit.');return false;}return invitationStartBidder(id,revision);};
+startBidderNegotiation=function(id,revision){const b=state.foreignInvestments?.bidders.find(b=>b.id===id),r=b&&foreignInvitationForBidder(b);if(r&&foreignInvitationCriteria(r).some(c=>!c.ok&&!(['NIGHT','REGION'].includes(c.id)&&decisionNightMutation))){showToast('Kushtet e ofertës kanë ndryshuar. Kontrollo kriteret përpara bashkëfinancimit.');return false;}return invitationStartBidder(id,revision);};
 const invitationFresh=createFreshState,invitationPrepare=prepareLoadedState,invitationValidate=validateLoadedState,invitationWeek=processPoliticalLifeWeek,invitationRefresh=refreshAllUI,invitationDip=renderDiplomacyDashboard,invitationToggle=toggleModal;
 createFreshState=function(...args){const st=invitationFresh(...args);migrateForeignInvitations(st);return st;};
 prepareLoadedState=function(...args){const st=invitationPrepare(...args);migrateForeignInvitations(st);validateLoadedState(st);return st;};

@@ -44,7 +44,7 @@ worldNewCase=function(kind,source,event=false){
   const p=economyPaidSubsidies(state).find(p=>p.id===source);e.grantSector=p.sector;e.grantTurn=p.turn;e.grantB=p.amountB;e.suspectedB=fiscalRound(p.amountB*.25);e.actualJobs=p.workers;e.declaredJobs=p.workers+Math.ceil(p.workers*.2);e.verifiedJobs=null;
   e.auditFees={FREEZE:Math.max(.000001,fiscalRound(Math.min(.001,p.amountB*.1))),TARGET:Math.max(.000001,fiscalRound(Math.min(.002,p.amountB*.15))),CORRECT:Math.max(.000001,fiscalRound(Math.min(.002,p.amountB*.1)))};
  }
- if(['DATACENTER','SUCCESSION','RETAIL_PAY'].includes(kind)){const b=economyBidder(state,source),i=fdiBidderTerms(b);e.investorId=i.id;e.companyJobs=i.jobs;e.companyCapitalB=i.capitalB;}
+ if(['DATACENTER','SUCCESSION','RETAIL_PAY'].includes(kind)){const b=economyBidder(state,source),i=fdiBidderTerms(b);if(b.expansion?.status==='COMPLETED')e.expandedTurn=b.expansion.ended;e.investorId=i.id;e.companyJobs=i.jobs;e.companyCapitalB=i.capitalB;}
  if(kind==='DATACENTER')e.loadMW=0;
  if(kind==='LANDFILL'){r.city=source.split('|HOST|')[1];e.partnerCities=state.municipalities.filter(m=>m.id!==r.city).slice(0,2).map(m=>m.id);e.blocked=false;}
  if(kind==='RETAIL_PAY'){e.privateInvoiceB=fiscalRound(Math.min(.005,e.companyCapitalB*.02));e.privateSettledB=0;}
@@ -253,7 +253,7 @@ function validateEconomyCases(st){
  const subjects=new Set(),grants=new Set(),activeGrantPrograms=new Set();for(const r of worldDB(st).cases.filter(r=>ECONOMY_CASE_DEFS[r.kind])){
   const e=r.economy;if(!e||e.version!==1||!Number.isInteger(e.fundedWeeks)||e.fundedWeeks<0||!Array.isArray(e.followups)||!Array.isArray(e.operatingPayments)||!Number.isFinite(e.recoveredB)||e.recoveredB<0)bad();
   const subject=r.kind+':'+(r.kind==='LANDFILL'?r.source.split('|HOST|')[0]:r.source);if(['DATACENTER','UNIVERSITY','SUCCESSION','SUBSIDY_FRAUD','LANDFILL'].includes(r.kind)){if(subjects.has(subject))bad();subjects.add(subject);}
-  if(['DATACENTER','SUCCESSION','RETAIL_PAY'].includes(r.kind)){const b=economyBidder(st,r.source),i=b&&fdiBidderTerms(b);if(!b||!i||b.status!=='COMPLETED'||e.investorId!==i.id||e.companyJobs!==i.jobs||e.companyCapitalB!==i.capitalB)bad();}
+  if(['DATACENTER','SUCCESSION','RETAIL_PAY'].includes(r.kind)){const b=economyBidder(st,r.source),i=b&&(e.expandedTurn===undefined?fdiBaseTerms(b):fdiBidderTerms(b));if(e.expandedTurn!==undefined&&(b?.expansion?.status!=='COMPLETED'||e.expandedTurn!==b.expansion.ended))bad();if(!b||!i||b.status!=='COMPLETED'||e.investorId!==i.id||e.companyJobs!==i.jobs||e.companyCapitalB!==i.capitalB)bad();}
   if(r.kind==='DATACENTER'&&(!['TECH'].includes(fdiBidderTerms(e).family)||![0,25,60].includes(e.loadMW)||r.qualified&&e.loadMW!==(r.choice==='LIMIT'?25:60)))bad();
   if(['WASTE_IMPORT','LANDFILL'].includes(r.kind)){const site=economyFacility(st,r.source);if(!site||site.sector!=='sec_env'||r.kind==='WASTE_IMPORT'&&r.source!==site.key||r.kind==='LANDFILL'&&(site.p.categoryId!=='hydro_permits'||r.source!==site.key+'|HOST|'+r.city))bad();}
   if(r.kind==='LANDFILL'&&(!worldCity(st,r.city)||!Array.isArray(e.partnerCities)||e.partnerCities.length!==2||new Set(e.partnerCities).size!==2||e.partnerCities.some(id=>id===r.city||!worldCity(st,id))||typeof e.blocked!=='boolean'))bad();

@@ -112,7 +112,7 @@ function notifyGovernmentInvestmentChanges(before,st){
         const old=before[key];if(old?.status===n.status)return;
         const signed=n.status==='SIGNED'||key.startsWith('legacy:')&&n.status==='ACTIVE',done=n.status==='COMPLETED',failed=n.status==='FAILED';if(!signed&&!done&&!failed)return;
         const details=[];if(signed)details.push('Punësimi dhe tatimet fillojnë pas realizimit të projektit.');
-        if(done&&n.jobs)details.push(n.jobs.toLocaleString('sq-AL')+' vende pune të regjistruara.');if(done&&n.tax)details.push('Tatime neto: '+fdiExactMoney(n.tax)+'/javë nga java pasuese.');
+        if(done&&n.jobs)details.push(n.jobs.toLocaleString('sq-AL')+' vende pune të regjistruara.');if(done&&n.tax)details.push('Tatime neto: '+fdiExactMoney(n.tax*4)+' për muaj të plotë.');
         if(failed){details.push(n.reason);details.push('Bashkëfinancimi i humbur: '+fdiMoney(n.cost)+'. Fondet nuk zbriten për herë të dytë.');}
         showGovernmentNotification({id:'gov-investment:'+key+':'+n.status+':'+n.turn,kind:'INVESTMENT',title:failed?'Negociatat dështuan':signed?'Marrëveshja u nënshkrua me sukses':'Investimi u realizua',message:failed?n.title+' · Investitori u tërhoq nga marrëveshja.':signed?n.title+' · Marrëveshja është regjistruar.':n.title+' · Projekti përfundoi dhe efektet ekonomike janë regjistruar.',status:failed?'failure':'success',stamp:failed?'REFUZUAR':'MIRATUAR',critical:failed,supportDelta:done||failed?n.delta:null,details});
     });

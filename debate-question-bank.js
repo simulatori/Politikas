@@ -19,6 +19,11 @@ function debatePackForPlan(plan){
 function debateBankText(text,{emri,partia}){return text.replace(/\{(emri|partia)\}/g,(_,key)=>String(key==='emri'?emri:partia));}
 function debateNaturalPrompt(plan,step,st){const pack=DEBATE_QUESTION_PACKS[debatePackForPlan(plan)],p=st.parties[st.playerParty];return debateBankText(pack.questions[step%pack.questions.length].question,{emri:p.leader,partia:p.name});}
 function debateBankOrder(seed,pack){const result=DEBATE_QUESTION_PACKS[pack].questions.map(q=>q.id),random=electionRandom(electionSeed(seed+'|bank|'+pack));for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
+function actionStudioOption(round,styleId,names){
+ const style=LIVE_TV_STYLES[styleId],text=round.studio[styleId];
+ const reply={shmanges:'Pyetja mbeti pa përgjigje.',autokritik:'E pranuat mangësinë.',sulmues:'Po ju pyes ju, jo kritikët tuaj.',pragmatik:'Do ta ndjekim këtë qëndrim.',sarkastik:'Le t’u kthehemi fakteve.',emocional:'E kuptoj shqetësimin.'};
+ return {styleId,label:style.label,text,moderatorReply:reply[styleId],tickerText:names.emri+' · '+text};
+}
 function buildAuthoredDebateFrames(r,st=state){
  const tv=r.liveTV;if(!tv||!r.contextEvent)return false;
  const packKey=debatePackForPlan(r.contextEvent),pack=DEBATE_QUESTION_PACKS[packKey],step=r.answers.length;
@@ -32,8 +37,9 @@ function buildAuthoredDebateFrames(r,st=state){
   const q=pack.questions.find(q=>q.id===id),names={emri:r.snapshot.leader,partia:r.snapshot.party};
   // All five rounds discuss the selected subject; past frames remain historical.
   if(Array.isArray(r.contextFrames))r.contextFrames[i]=r.contextEvent;
-  tv.frames[i]={bankPack:packKey,bankQuestionId:id,question:debateBankText(q.question,names),options:tv.schedule[i].map(styleId=>{
-   const o=q.options.find(o=>o.styleId===styleId);return {...o,code:'TV_'+styleId,text:debateBankText(o.text,names),tickerText:debateBankText(o.tickerText,names),stat_changes:{...LIVE_TV_STYLES[styleId].stat_changes}};
+  const round=mediaRound({contextEvent:r.contextEvent},i);
+  tv.frames[i]={bankPack:packKey,bankQuestionId:id,...(round?{actionVersion:1}:{}),question:round?.question||debateBankText(q.question,names),options:tv.schedule[i].map(styleId=>{
+   const o=round?actionStudioOption(round,styleId,names):q.options.find(o=>o.styleId===styleId);return {...o,code:'TV_'+styleId,text:debateBankText(o.text,names),tickerText:debateBankText(o.tickerText,names),stat_changes:{...LIVE_TV_STYLES[styleId].stat_changes}};
   })};
  }
  tv.bankPack=packKey;tv.bankQuestionIds=ids;return true;
@@ -44,8 +50,9 @@ function validateAuthoredDebate(r){
  const used=new Set(),names={emri:r.snapshot.leader,partia:r.snapshot.party};
  for(let i=tv.bankStartStep;i<5;i++){
   const f=tv.frames[i],q=DEBATE_QUESTION_PACKS[f?.bankPack]?.questions.find(q=>q.id===f.bankQuestionId);
-  if(!q||used.has(q.id)||tv.bankQuestionIds[i]!==q.id||f.question!==debateBankText(q.question,names))throw Error('Pyetja nuk përputhet me bankën e studios.');used.add(q.id);
-  for(const o of f.options){const authored=q.options.find(a=>a.styleId===o.styleId);if(!authored||['label','moderatorReply'].some(k=>o[k]!==authored[k])||o.text!==debateBankText(authored.text,names)||o.tickerText!==debateBankText(authored.tickerText,names))throw Error('Përgjigjja nuk i përket pyetjes së studios.');}
+  const round=f?.actionVersion===1&&mediaRound({contextEvent:r.contextFrames?.[i]||r.contextEvent},i);
+  if(f?.actionVersion!==undefined&&!round||!q||used.has(q.id)||tv.bankQuestionIds[i]!==q.id||f.question!==(round?.question||debateBankText(q.question,names)))throw Error('Pyetja nuk përputhet me bankën e studios.');used.add(q.id);
+  for(const o of f.options){const authored=round?actionStudioOption(round,o.styleId,names):q.options.find(a=>a.styleId===o.styleId);if(!authored||['label','moderatorReply'].some(k=>o[k]!==authored[k])||o.text!==debateBankText(authored.text,names)||o.tickerText!==debateBankText(authored.tickerText,names))throw Error('Përgjigjja nuk i përket pyetjes së studios.');}
  }
  if(tv.feedback&&tv.feedback.step>=tv.bankStartStep){const answer=r.answers[tv.feedback.step],option=tv.frames[tv.feedback.step].options.find(o=>o.code===answer.code);if(option&&(tv.feedback.reply!==option.moderatorReply||tv.ticker!=='LIVE: '+option.tickerText))throw Error('Reagimi LIVE nuk përputhet me përgjigjen.');}
 }

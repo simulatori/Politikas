@@ -84,8 +84,52 @@ function renderExecutiveAccess(){
     const quick=document.getElementById('quickInboxPreview')?.closest?.('.card');if(quick)quick.hidden=!executive;
     if(gov){let gate=document.getElementById('governmentRoleGate');if(!gate&&document.createElement){gate=document.createElement('section');gate.id='governmentRoleGate';gate.className='card';gov.prepend(gate);}if(gate){gate.hidden=executive||partner;gate.innerHTML='<h2>'+(state.governmentFormed?'Qeveria aktuale':'Në pritje të Qeverisë')+'</h2><p>'+electoralEscape(state.primeMinister)+' · '+getCoalitionSeats()+' / 120 mandate.</p><p>Menaxhimi ekzekutiv hapet vetëm pas miratimit të Qeverisë suaj në Kuvend. Ju veproni përmes partisë dhe grupit parlamentar.</p><button class="action-btn" onclick="openPostElectionTalks()">Negociatat e qeverisjes</button><button class="action-btn" onclick="switchMainTab(\'tab-party\')">Shtabi i Partisë</button>';}}
 }
+function syncGovernmentNavigation(pill){
+    const strip=pill?.closest?.('.government-sections');
+    if(!strip||!pill.dataset.govSection)return;
+    const group=pill.dataset.govGroup;
+    for(const button of strip.querySelectorAll('[data-gov-section]')){
+        button.classList.toggle('other-group',button.dataset.govGroup!==group);
+        if(button===pill)button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+    }
+    for(const button of strip.querySelectorAll('[data-gov-category]')){
+        button.setAttribute('aria-pressed',String(button.dataset.govCategory===group));
+    }
+    strip.querySelector('select').value=pill.dataset.govSection;
+}
 function initializeGovernmentNavigation(){
-    initializeHorizontalNavigation(document.querySelector('#tab-government > .sub-nav'),'government-nav-controls','Seksionet');
+    const strip=document.querySelector('#tab-government > .sub-nav');
+    if(!strip||strip.classList.contains('government-sections'))return;
+    const groups=new Map(),buttons=Array.from(strip.querySelectorAll('[data-gov-section]'));
+    if(!buttons.length)return;
+    const categories=document.createElement('div'),picker=document.createElement('select');
+    categories.className='government-groups';
+    picker.setAttribute('aria-label','Zgjidh seksionin e Qeverisë');
+    for(const button of buttons){
+        const group=button.dataset.govGroup;
+        if(!groups.has(group)){
+            const heading=document.createElement('optgroup'),tab=document.createElement('button');
+            heading.label=group;picker.appendChild(heading);groups.set(group,heading);
+            tab.type='button';tab.dataset.govCategory=group;tab.textContent=group;
+            tab.onclick=()=>{
+                const first=buttons.find(b=>b.dataset.govGroup===group&&!b.hidden&&!b.disabled);
+                if(first&&!first.classList.contains('active'))first.click();
+            };
+            categories.appendChild(tab);
+        }
+        const option=document.createElement('option');
+        option.value=button.dataset.govSection;option.textContent=button.textContent;
+        groups.get(group).appendChild(option);
+    }
+    picker.onchange=()=>{
+        const next=buttons.find(b=>b.dataset.govSection===picker.value);
+        if(next&&!next.hidden&&!next.disabled)next.click();
+        syncGovernmentNavigation(strip.querySelector('.sub-pill.active'));
+    };
+    strip.prepend(categories,picker);
+    strip.classList.add('government-sections');
+    syncGovernmentNavigation(strip.querySelector('.sub-pill.active')||buttons[0]);
 }
 function initializeDiplomacyNavigation(){
     initializeHorizontalNavigation(document.querySelector('#tab-diplomacy > .sub-nav'),'diplomacy-nav-controls','Skedat e diplomacisë');

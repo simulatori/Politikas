@@ -3,7 +3,7 @@ const RESILIENCE_IDEAS={
  INSURANCE:{title:'Sigurimi i prodhimit',text:'Policë 48-javore për sektorin real. Policat ndajnë 20% të fondit të një katastrofe kombëtare të paguar, deri €10M gjithsej. Nuk mbulohen ngjarje para nënshkrimit.'},
  CARTEL:{title:'Autoriteti i Konkurrencës',text:'Hetimi i çmimeve kërkon prova dhe kohë. Marrëveshja ul përkohësisht çmimet; mbrojtja politike ruan kartelin dhe rrit rrezikun e përgjimeve.'},
  RESERVE:{title:'Rezerva strategjike e mallrave',text:'Rezervohen ushqim ose naftë nga depoja reale. Ushqimi skadon pas 24 javësh, nafta pas 48. Lirimi ul mungesën e furnizimit pa krijuar mall të ri.'},
- EXPROPRIATION:{title:'Shpronësimi i itinerarit publik',text:'Përdor autostradën ekzistuese dhe yjet e Menaxhimit të Shpronësimeve. Punimet presin kompensimin, ndryshimin e trasesë ose procedurën e përshpejtuar me rrezik gjyqësor.'},
+ EXPROPRIATION:{title:'Shpronësimi i itinerarit publik',text:'Përdor autostradën ose hekurudhën ekzistuese dhe yjet e Menaxhimit të Shpronësimeve. Punimet presin kompensimin, ndryshimin e trasesë ose procedurën e përshpejtuar me rrezik gjyqësor.'},
  PATENT:{title:'Patentat dhe shpikjet vendore',text:'Universiteti dhe industria zhvillojnë një licencë për 12 javë. Kërkon Arsim ≥4, energji dhe së paku 6 javë financim. Licencimi jashtë vendit varet nga marrëdhëniet diplomatike.'},
  CAMPUS:{title:'Qyteti universitar',text:'Kampus komunal €25M / 16 javë. Kërkon arsim, personel dhe shërbim të paguar. Banimi social mbron të rinjtë nga rritja e qirave; nuk krijohen banorë nga asgjëja.'},
  TRADE_ROUTE:{title:'Korridoret tregtare ndërkufitare',text:'Marrëveshje për akses te portet dhe kalimet. Një korridor i vetëm kushton më pak; dy rrugë mbrojnë eksportin nga bllokada rajonale. Izolimi total prek të dyja.'},
@@ -17,7 +17,7 @@ function migrateResilience(st){if(resilienceDB(st))return;governingDB(st).resili
 function resilienceReady(st){return socialFunded(st)&&sectorManagementAverage(st,'sec_edu')>=4&&resourceEnergy(st).capacity>=resourceEnergy(st).demand;}
 function resilienceCityHousing(st,id){return (fieldState(st)?.housingRelief||0)>=10||(socioDB(st)?.cases||[]).some(r=>r.kind==='URBAN'&&r.source===id&&r.choice==='HOUSING'&&r.status==='DONE');}
 function resilienceStock(st,kind){return st.productionResources.resourceGrid.stock[kind];}
-function resilienceLots(st){return st.productionResources.resourceGrid.reserveLots||[];}
+function resilienceLots(st){return st.productionResources.resourceGrid?.reserveLots||[];}
 function resilienceProtected(st,kind){return resilienceLots(st).filter(l=>l.kind===kind&&l.status==='STORED').reduce((n,l)=>n+l.units,0);}
 function resilienceOperating(st,kind){return resilienceRows(st,kind).filter(r=>r.status==='DONE'&&r.resilienceCompleted===true&&r.qualified!==false&&(!r.untilTurn||r.untilTurn>=st.turnCount));}
 function resilienceBlocked(st){return internationalIsolation(st)||securityCustomsBlocked(st)||northSanctioned(st);}
@@ -33,7 +33,7 @@ governingSources=function(kind,st=state){
  if(kind==='INSURANCE'||kind==='PATENT')return (kind==='INSURANCE'?['agriculture','heavy','light']:['heavy','light']).filter(id=>st.productionResources.assets.some(a=>a.sector===id&&a.level>0)).map(id=>({id,label:PRODUCTION_SECTORS[id].name}));
  if(kind==='CARTEL')return ['agriculture','energy','construction'].map(id=>({id,label:PRODUCTION_SECTORS[id].name}));
  if(kind==='RESERVE')return [{id:'food',label:'Ushqimi · Në depo '+Math.floor(resilienceStock(st,'food'))},{id:'oil',label:'Nafta · Në depo '+Math.floor(resilienceStock(st,'oil'))}];
- if(kind==='EXPROPRIATION')return commissioningProjects(st).filter(p=>p.kind==='ROUTE'&&!p.complete).map(p=>({id:p.key,label:p.p.title||'Autostradë'}));
+ if(kind==='EXPROPRIATION')return commissioningProjects(st).filter(p=>['ROUTE','RAIL'].includes(p.kind)&&!p.complete).map(p=>({id:p.key,label:p.p.title||'Autostradë'}));
  if(kind==='CAMPUS')return st.municipalities.map(m=>({id:m.id,label:m.name}));
  if(kind==='TRADE_ROUTE')return [{id:'ALBANIA',label:'Shqipëri · Portet e Adriatikut'},{id:'MACEDONIA',label:'Maqedoni e Veriut · Korridori jugor'}];
  if(kind==='LEGACY')return [...lifeDB(st).contracts.filter(c=>c.status==='ACTIVE'&&!c.legacyExtensionWeeks).map(c=>({id:'CONTRACT|'+c.id,label:'Kontratë · '+LIFE_CONTRACTS[c.kind].name})),...st.laws.filter(l=>socialEligibleLaw(l)&&socialLawRecord(st,l.id)&&!socialLawRecord(st,l.id).actions.length).map(l=>({id:'LAW|'+l.id,label:'Institucion · '+l.title})),...governingSources('MAINTENANCE',st).filter(p=>!governingDamaged(st,governingProject(st,p.id).key)).map(p=>({id:'PROJECT|'+p.id,label:'Fond mirëmbajtjeje · '+p.label}))];
