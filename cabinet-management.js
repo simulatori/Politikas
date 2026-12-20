@@ -56,8 +56,12 @@ function cabinetReplacementCandidates(party, ministryId,catalogue){
 }
 function cabinetReplacementMarkup(m,idx,catalogue){
     var e=catalogEscape,own=m.party===state.playerParty,allowed=agendaExecutive()&&!state.pendingVote&&!governmentCrisisPending(),nominee=m.coalitionNominee;
-    var options=own?cabinetReplacementCandidates(m.party,m.id,catalogue):[];
-    return '<div class="cabinet-replacement"><label for="cabinetReplacement-'+idx+'">'+(own?'Zëvendësuesi i ministrit':'Emërimin e propozon partneri')+'</label><select id="cabinetReplacement-'+idx+'" '+(!own||!allowed?'disabled':'')+'><option value="">'+e(m.minister)+'</option>'+options.filter(c=>cabinetIdentity(c.name)!==cabinetIdentity(m.minister)).map(c=>'<option value="'+e(c.id)+'">'+e(c.name)+'</option>').join('')+'</select>'+(own?'<button class="btn-top" '+(!allowed?'disabled':'')+' onclick="replaceCabinetMinister('+idx+',document.getElementById(\'cabinetReplacement-'+idx+'\').value)">Emëro zëvendësuesin</button>':nominee?'<p><strong>Propozimi i partnerit:</strong> '+e(nominee.name)+'</p><button class="btn-top" '+(!allowed?'disabled':'')+' onclick="acceptCoalitionMinister('+idx+')">Prano kandidatin e partnerit</button>':'<button class="btn-top" '+(!allowed||m.minister==='I/E paemëruar'?'disabled':'')+' onclick="dismissCoalitionMinister('+idx+')">Shkarko · rrit tensionin e koalicionit</button>')+'</div>';
+    var available=cabinetReplacementCandidates(m.party,m.id,catalogue).filter(c=>cabinetIdentity(c.name)!==cabinetIdentity(m.minister));
+    var options=own?available:[];
+    if(!available.length&&!nominee&&m.minister!=='I/E paemëruar'){
+        return '<div class="cabinet-replacement"><select aria-label="Zëvendësuesi" disabled id="cabinetReplacement-'+idx+'"><option>'+e(m.minister)+'</option></select><small>'+(own?'Partia juaj':'Partneri i koalicionit')+' nuk ka kandidat tjetër të disponueshëm.</small></div>';
+    }
+    return '<div class="cabinet-replacement"><label for="cabinetReplacement-'+idx+'">'+(own?'Zëvendësuesi i ministrit':'Emërimin e propozon partneri')+'</label><select id="cabinetReplacement-'+idx+'" '+(!own||!allowed?'disabled':'')+'><option value="">'+e(m.minister)+'</option>'+options.map(c=>'<option value="'+e(c.id)+'">'+e(c.name)+'</option>').join('')+'</select>'+(own?'<button class="btn-top" '+(!allowed?'disabled':'')+' onclick="replaceCabinetMinister('+idx+',document.getElementById(\'cabinetReplacement-'+idx+'\').value)">Emëro zëvendësuesin</button>':nominee?'<p><strong>Propozimi i partnerit:</strong> '+e(nominee.name)+'</p><button class="btn-top" '+(!allowed?'disabled':'')+' onclick="acceptCoalitionMinister('+idx+')">Prano kandidatin e partnerit</button>':'<button class="btn-top" '+(!allowed||m.minister==='I/E paemëruar'?'disabled':'')+' onclick="dismissCoalitionMinister('+idx+')">Shkarko · rrit tensionin e koalicionit</button>')+'</div>';
 }
 function cabinetAppointmentCompetence(st,c,party){return clamp((c.competence||c.loyalty||75)+(typeof shadowCandidateBonus==='function'?shadowCandidateBonus(st,c.id,c.name,party):0),0,100);}
 function replaceCabinetMinister(idx,id,reviewId){
@@ -70,3 +74,54 @@ function acceptCoalitionMinister(idx){
     return governmentCrisisCommit(function(){var m=state.ministries[idx],n=m?.coalitionNominee,c=n&&cabinetReplacementCandidates(m.party,m.id).find(c=>c.id===n.candidateId);if(!m||m.party===state.playerParty||!state.coalitionParties.includes(m.party)||!c||n.partyId!==m.party||governmentCrisisPending())throw Error('Propozimi i partnerit nuk është më i vlefshëm.');m.minister=c.name;m.ministerCandidateId=c.id;m.competence=cabinetAppointmentCompetence(state,c,m.party);m.loyalty=clamp(c.loyalty||75,0,100);m.appointmentType='PARTY';m.independent=false;delete m.coalitionNominee;syncDeputyGovernment();state.historyLog.unshift('Partneri emëroi '+c.name+' në '+m.name+'.');});
 }
 function validateCabinetManagement(st){for(const a of st.coalitionAgreements||[])if(a.ministryIds!==undefined&&(!Array.isArray(a.ministryIds)||a.ministryIds.length!==a.ministriesCount||new Set(a.ministryIds).size!==a.ministryIds.length||a.ministryIds.some(id=>!st.ministries.some(m=>m.id===id))||!st.parties[a.recipientParty]))throw Error('Ministritë e ruajtura të marrëveshjes janë të pavlefshme.');st.ministries.forEach(m=>{var n=m.coalitionNominee;if(n&&(!st.parties[n.partyId]||n.partyId!==m.party||m.minister!=='I/E paemëruar'||!cabinetCandidateRegistry(st,n.partyId).some(c=>c.id===n.candidateId&&c.name===n.name)))throw Error('Propozimi i ministrit të koalicionit është i pavlefshëm.');});}
+
+function cabinetRosterMarkup(grid,catalogue){
+    const e=catalogEscape,active=grid.querySelector?.('.cabinet-member[open]')?.dataset.ministry;
+    const titles={mfpt:'Financat, puna dhe transferet',mpjd:'Punët e jashtme dhe diaspora',mpb:'Punët e brendshme',mm:'Mbrojtja',md:'Drejtësia',msh:'Shëndetësia',mashti:'Arsimi, shkenca dhe teknologjia',me:'Ekonomia dhe energjia',mmphi:'Mjedisi dhe infrastruktura',mbpzhr:'Bujqësia dhe zhvillimi rural',mint:'Industria dhe tregtia',mkrs:'Kultura, rinia dhe sporti',mapl:'Pushteti lokal',mkk:'Komunitetet dhe kthimi',mzhr:'Zhvillimi rajonal'};
+    const overview=cabinetOverview();
+    const header=`<div class="cabinet-columns" aria-hidden="true"><span>Ministri dhe dikasteri</span><span>Partia</span><span>Raporti</span><span>Projekte</span><span>Disponibël</span></div>`;
+    return header+header.replace('cabinet-columns','cabinet-columns cabinet-twin')+state.ministries.map((m,i)=>{
+        const party=state.parties[m.party]||{short:'Bosh',tagClass:'tag-sl'};
+        const vacant=m.minister==='I/E paemëruar'||!m.minister;
+        const initials=vacant?'—':m.minister.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+        const notice=m.coalitionNominee?'Propozim i ri':vacant?'Vend i lirë':typeof ministerTerm==='function'&&ministerTerm(state,m.id)?.probation?.status==='ACTIVE'?'Në provë':'';
+        const profile=overview.get(m.id),score=profile.report?.score;
+        const flags=[notice||profile.report?.status==='OPEN'?'attention':'',profile.projects.length?'projects':'',profile.left<=0?'empty':''].join(' ');
+        const search=[m.minister,m.id,m.name,titles[m.id],party.short].join(' ');
+        return `<details class="cabinet-member" name="cabinet-roster" data-ministry="${e(m.id)}" data-search="${e(search)}" data-flags="${flags}" ${active===m.id?'open':''}>
+          <summary>
+            <span class="cabinet-person"><span class="cabinet-monogram" aria-hidden="true">${e(initials)}</span>
+              <span><strong>${e(m.minister||'I/E paemëruar')}</strong><small>${e(titles[m.id]||m.name)}</small>${notice?`<em>${notice}</em>`:''}</span>
+            </span>
+            <span class="tag ${e(party.tagClass)}" title="${e(party.short)}">${m.party==='MIN_MULTI'?'Kom.':e(party.short)}</span>
+            <span class="cabinet-score" title="Raporti i fundit">${score==null?'—':score+'<small>/100</small>'}</span>
+            <span class="cabinet-score" aria-label="Projekte aktive">${profile.projects.length}</span>
+            <strong class="cabinet-amount" data-empty="${profile.left<=0}" title="Plani vjetor €${m.budget}M">${enterpriseMoney(profile.left)}</strong>
+            <span class="cabinet-caret" aria-hidden="true"></span>
+          </summary>
+          <div class="cabinet-file">
+            <div><strong>${e(m.name)}</strong>
+              <p class="cabinet-mobile-stats">Aftësia <b>${m.competence}/100</b> · Besnikëria <b>${m.loyalty}%</b></p>
+              ${typeof ministerMetricsMarkup==='function'?ministerMetricsMarkup(m):''}
+              <p>Dosja aktive · <b>${e(m.currentIssue||'Zbatimi i planit')}</b></p>
+              <button class="btn-top btn-gold" onclick="openMinisterOneOnOneModal(${i})">Thirr ministrin</button>
+              ${cabinetWorkMarkup(profile)}
+            </div>
+            <div class="cabinet-controls">
+              ${cabinetBudgetMarkup(profile)}
+              <label>Plani vjetor në milionë €
+                <input type="number" min="0" max="1200" step="1" value="${m.budget}" aria-label="Plani vjetor për ${e(m.name)} në milionë euro">
+              </label>
+              <button class="btn-top" onclick="saveCabinetPlan(${i},this)">Ruaj planin</button>
+              ${cabinetReplacementMarkup(m,i,catalogue)}
+            </div>
+          </div>
+        </details>`;
+    }).join('');
+}
+function saveCabinetPlan(index,button){
+    const field=button.closest('.cabinet-controls').querySelector('input');
+    if(!field.value||!field.reportValidity())return;
+    if(adjustMinistryBudget(index,field.value))showToast('Plani vjetor u ruajt.');
+    else field.value=state.ministries[index].budget;
+}

@@ -1,8 +1,14 @@
-# Republika — paketa v145
+# Republika — paketa v190
 
-Përditësuar më **2 dhjetor 2026**. Zëvendëson pakon **v143**; cache PWA **v145**.
+Përditësuar më **20 dhjetor 2026**. Versioni i cache PWA **v190**.
 
-Ngarko PËRMBAJTJEN e grupeve të github-upload-v145 sipas radhës në rrënjën e repository-t. Mos ngarko vetë folderat GRUPI-*. Skedarët index.html dhe service-worker.js janë në grupin e fundit. Ruaj rrugët e folderave.
+Shpaketo ZIP-in në rrënjë të faqes dhe ruaj strukturën e dosjeve. Për ngarkim manual nga github-upload-v190, ngarko përmbajtjen e grupeve sipas radhës. Skedarët index.html dhe service-worker.js janë në grupin e fundit.
+
+Te Zhvillimi → Propozimet e komunave, kërko asfaltim ose shqyrto kërkesat që sjellin kryetarët. Pas shqyrtimit, miratimi dhe financimi janë vendime të veçanta. Shpenzimi regjistrohet me financimin.
+
+Te Shërbimet → Aktivizo inkasimin, programi nis javën e ardhshme. Vlerësimi varet nga simulimi dhe nuk garanton balancimin e buxhetit. Programi është i fikur derisa ta aktivizosh.
+
+## Historiku i publikimeve të mëparshme
 
 Republika v145 — 2 dhjetor 2026
 Ndryshimet nga pakoja v143

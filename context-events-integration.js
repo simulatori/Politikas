@@ -19,7 +19,7 @@ conferenceSources=function(st){
  // A current severe crisis takes precedence; unrelated generic topics wait.
  if(critical){const plan=contextEventManager.build(critical.event,st);return [contextConferenceSource(plan)];}
  const additions=eligible.filter(x=>x.event.player_owned).map(x=>contextConferenceSource(contextEventManager.build(x.event,st)));
- if(!agendaExecutive(st))return additions;
+ if(!agendaExecutive(st))return additions.concat(typeof rivalResponseSources==='function'?rivalResponseSources(st):[],typeof debateFollowupSources==='function'?debateFollowupSources(st):[]);
  const original=ctxConferenceSources(st);
  return additions.concat(original.filter(s=>!additions.some(a=>a.ref===s.ref&&['LAW','CASE','PAYMENT'].includes(s.kind))));
 };
@@ -49,13 +49,13 @@ conferenceObserve=function(st=state){
 deepConferenceTone=function(q,tone){const o=q.contextEvent&&q.options.find(o=>o.tone===tone);return o?.stat_changes?contextNativeDeltas(o.stat_changes):ctxConferenceTone(q,tone);};
 conferenceReaction=function(q,tone,mode){if(!q.contextEvent)return ctxConferenceReaction(q,tone,mode);return (tone==='AGGRESSIVE'?'Gazetari e rikthen debatin te faktet. ':tone==='DIPLOMATIC'?'Gazetari kërkon përgjegjës dhe afat pas konsultimit. ':'Gazetari kërkon prova për qëndrimin. ')+'Duhet të verifikohen '+q.contextEvent.proof+'. Deklarata nuk e ndryshoi vetë vendimin ose gjendjen e shërbimit.';};
 conferenceMetric=function(st,s){if(s.kind!=='CONTEXT')return ctxConferenceMetric(st,s);const e=s.contextEvent.event,r=contextRecord(e,st);if(e.kind==='STRIKE'||e.kind==='STRIKE_DECISION')return r?.status==='SETTLED'?100:0;if(e.kind==='COMMUNITY')return r?.status==='COMPLETED'?100:0;if(e.kind==='LAW')return r?.applied?100:r?.status==='PASSED'?60:0;if(e.kind==='EMERGENCY')return r?.status==='FUNDED'?100:0;return 0;};
-answerDynamicConference=function(id,index,tone){
+answerDynamicConference=function(id,index,tone,delivery){
  const r=conferenceSession(id),current=contextEventManager.select(state);
  if(!r||!['INVITED','ACTIVE'].includes(r.status)||r.feedbackIndex!==null||index!==r.answers.length)return ctxConferenceAnswer(id,index,tone);
  if(r&&(r.questions[index]?.contextEvent&&!contextPlanIsCurrent(r.questions[index].contextEvent,state)||current?.category==='CRISIS'&&contextPlanKey(r.questions[index]?.contextEvent)!==contextPlanKey(current))){
   const ok=lifeCommit(()=>conferenceObserve(state),false);if(ok){renderDynamicConference(id);showToast('Aktualiteti ndryshoi. Lexoje pyetjen e përditësuar para përgjigjes.');}return false;
  }
- return ctxConferenceAnswer(id,index,tone);
+ return ctxConferenceAnswer(id,index,tone,delivery);
 };
 function contextSpeechScript(plan,source,legacyChoices=[]){
  const venue=source.kind==='BRUSSELS'?'Para partnerëve evropianë, ':source.kind==='HOST'?'Në këtë forum, ':source.kind==='REPORT'?'Para Kuvendit, ':'Para qytetarëve, ';
@@ -140,12 +140,17 @@ validateLoadedState=function(st){ctxValidateEvents(st);return validateContextEve
 prepareLoadedState=function(raw){const st=ctxPrepareEvents(raw);
  // Upgrade only material that has not received an answer. Historical text stays exact.
  for(const r of careerDB(st)?.debates||[])if(['INVITED','ACTIVE'].includes(r.status)&&r.contextEvent?.dialogueVersion!==3&&!attachContextDebate(r,st)){r.status='CANCELLED';r.cancelledTurn=st.turnCount;}
- for(const r of liveSpeechDB(st)?.records||[])if(r.status==='INVITED'&&!r.choices.length){const p=contextPlanForSpeech(r.source,st);if(p)attachContextSpeech(r,p);}
+ for(const r of liveSpeechDB(st)?.records||[])if(r.status==='INVITED'&&!r.choices.length){
+  const p=contextPlanForSpeech(r.source,st),saved=r.source.contextEvent;
+  if(p&&(!r.source.speechScript||saved?.dialogueVersion!==p.dialogueVersion||contextPlanKey(saved)!==contextPlanKey(p)))attachContextSpeech(r,p);
+ }
  const current=contextEventManager.select(st);if(current?.category==='CRISIS'){
   const c=conferenceDB(st),source=contextConferenceSource(current);if(c&&!c.sessions.some(r=>r.questions.some(q=>q.source.key===source.key))&&!c.pending.some(s=>s.key===source.key))c.seen=c.seen.filter(key=>key!==source.key);
   if(agendaExecutive(st)){const d=liveSpeechDB(st),s=liveSpeechSources(st).find(s=>s.contextEvent&&contextPlanKey(s.contextEvent)===contextPlanKey(current));if(d&&s&&!d.records.some(r=>r.source.key===s.key||contextPlanKey(r.source.contextEvent)===contextPlanKey(current)))d.seen=d.seen.filter(key=>key!==s.key);liveSpeechObserve(st);}
  }
- conferenceObserve(st);
+ // Loading is not a new political action. Reopen urgent crises only; ordinary
+ // invitations are observed by the existing weekly/save pipeline.
+ if(current?.category==='CRISIS')conferenceObserve(st);
  for(const r of conferenceDB(st)?.sessions||[])if(['INVITED','ACTIVE'].includes(r.status)){for(let i=r.answers.length;i<r.questions.length;i++){const q=r.questions[i];if(!q.contextEvent)q.options=q.options.map(o=>({...o,text:conciseMediaAnswer(q,o,st)}));}conferenceSeal(r);}
  validateDynamicConferences(st);validateLiveSpeeches(st);for(const r of careerDB(st)?.debates||[])validateCareerDebate(r,st);validateContextEventState(st);
  return st;

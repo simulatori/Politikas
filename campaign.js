@@ -157,6 +157,7 @@ function processCampaignWeek() {
     campaign.events.push({template:template,turn:state.turnCount,title:title,partyId:target,shift:event.shift});
     recordCampaignShift(target,event.shift,title);
     campaign.elapsedWeeks=elapsed;campaign.weeksRemaining=duration-elapsed;
+    if(!weeklyProcessing&&typeof electoralReadinessWarning==='function')electoralReadinessWarning();
     if(elapsed>=duration){campaign.status="READY";showToast(duration+" javët përfunduan. Kontrolloni përmbledhjen dhe përfundoni fushatën.");}
 }
 function finishCampaign() {

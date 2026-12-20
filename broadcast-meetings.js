@@ -1,18 +1,49 @@
-/* The same spoken language boundary applies to the shared scenario meeting UI. */
-const broadcastPrepareMeeting=prepareDeepMeeting,broadcastStrategyMeeting=renderStrategyMeeting;
-function meetingBroadcastProfile(m){const d=m.deepDialogue?.context,law=d?.lawId&&BROADCAST_LAW_LANGUAGE[d.profile];return law?BROADCAST_ALL_PROFILES[law.profile]:broadcastQuestionData({kind:'BRIEF',title:m.topic,topic:d?.topic});}
-prepareDeepMeeting=function(m){
- broadcastPrepareMeeting(m);const d=m.deepDialogue,answers=contextMeetingScene(m)?.contextDialogue?.answers||[];
- if(!d||d.broadcastVersion===1||m.status!=='SCHEDULED'||answers.length>=2)return;
- const p=meetingBroadcastProfile(m);
- if(!answers.length){d.question=d.context.lawId&&BROADCAST_LAW_LANGUAGE[d.context.profile]?.question||p.question;d.opening=[{code:'COORDINATE',label:'Zgjidhje e përbashkët',text:p.answers.DIPLOMATIC},{code:'VERIFY',label:'Kontrollo propozimin',text:p.answers.TECHNOCRATIC},{code:'PRIORITY',label:'Përcakto përparësinë',text:p.answers.POPULIST}];}
- const questions={COORDINATE:'Cilin hap mund ta ndërmarrim të parin?',VERIFY:'Çfarë ju duhet përpara se ta mbështesni propozimin?',PRIORITY:'Çfarë mund të marrim përsipër në këtë fazë?'};
- for(const code of Object.keys(questions))d.paths[code]={question:questions[code],options:[{code:'WORKSPACE',label:'Përcille për shqyrtim',text:'Propozimin do ta përcjellim për shqyrtim te institucioni që mund të vendosë për të.'},{code:'DOCUMENTS',label:'Kërko dokumentet',text:'Kërkoj dokumentet që tregojnë nëse puna mund të nisë dhe kush përgjigjet për të.'},{code:'DECLINE',label:'Mos u angazho',text:'Nuk mund ta mbështes këtë hap tani; kërkesa mund të rishikohet pasi të sqarohen pengesat.'}]};
- d.broadcastVersion=1;
-};
-renderStrategyMeeting=function(index){const out=broadcastStrategyMeeting(index),m=state.scheduledMeetings[index],host=document.getElementById('meetingSceneModalContent');if(!m?.deepDialogue||!host?.querySelectorAll)return out;
- const p=meetingBroadcastProfile(m),flow=contextMeetingScene(m)?.negotiationFlow,question=host.querySelector?.('.scene-dialogue .conference-question');
- if(question&&flow)question.textContent=flow.phase==='TONE'?p.question:flow.phase==='OFFER'?'Çfarë propozimi dëshironi t’i paraqisni palës?':flow.phase==='LEVERAGE'?'Oferta nuk u pranua; a doni ta ndryshoni apo ta lini për një rast tjetër?':'Si dëshironi ta mbyllni takimin?';
- for(const button of host.querySelectorAll('button')){const action=button.getAttribute('onclick')||'';if(action.includes("'TONE','FRIENDLY'"))button.textContent=p.answers.DIPLOMATIC;if(action.includes("'TONE','BUSINESS'"))button.textContent=p.answers.TECHNOCRATIC;if(action.includes("'TONE','AGGRESSIVE'"))button.textContent=p.answers.AGGRESSIVE;}
- return out;
-};
+// Private meetings use the agenda and a single frozen exchange, independent of press questions.
+function meetingConversation(m,d){
+ // Match the agenda item before broad sector keywords such as "budget" or "schools".
+ const issues=[
+  [/sindikat|sindikal/i,'Cilën kërkesë të sindikatave ta diskutojmë së pari?', 'Të nisim me kërkesën që prek më shumë punonjës.', 'koston mujore të kërkesave', 'kërkesat e sindikatave me koston për secilën'],
+  [/këshillin e evropës|misionet diplomatike/i,'Ku t’i përqendrojmë përpjekjet diplomatike?', 'Le të flasim me partnerët që ende kanë rezerva.', 'qëndrimet e partnerëve', 'përmbledhjen e takimeve diplomatike'],
+  [/patrullim|shtesat e rrezik/i,'A t’i shqyrtojmë shtesat për patrullat në terren?', 'Të nisemi nga vlerësimi i rrezikut për secilën detyrë.', 'numrin e policëve që preken', 'kriteret për shtesa dhe koston mujore'],
+  [/armatim/i,'Si t’i renditim nevojat për pajisje?', 'Të fillojmë me pajisjet që mungojnë për detyrat aktuale.', 'koston e mirëmbajtjes', 'vlerësimin e nevojave dhe të kostos'],
+  [/veting|kodi civil/i,'Cilin hap të reformës ta trajtojmë së pari?', 'Të ndajmë çështjet që kërkojnë ndryshim ligjor.', 'nenet ku ende ka mospajtime', 'krahasimin e propozimeve ligjore'],
+  [/barnave|barna esencial/i,'Si ta rishikojmë listën e barnave?', 'Të nisim me barnat që pacientët detyrohen t’i blejnë vetë.', 'shpenzimet e pacientëve', 'listën e barnave dhe koston e mbulimit'],
+  [/tekste(t)? shkollor/i,'Si t’i planifikojmë tekstet për vitin shkollor?', 'Të kontrollojmë me shkollat sa tekste u mungojnë.', 'numrin e nxënësve pa tekste', 'nevojat për tekste sipas klasave'],
+  [/remont|ankandi solar/i,'A ta shqyrtojmë planin e remontit?', 'Të shohim si do të sigurohet rryma gjatë punimeve.', 'nevojën për importe gjatë remontit', 'orarin e punimeve dhe planin e furnizimit'],
+  [/shpronësim/i,'Si të veprojmë me vonesat në shpronësim?', 'Të veçojmë rastet që po bllokojnë punimet.', 'arsyet e vonesave', 'listën e rasteve të pazgjidhura sipas segmentit'],
+  [/grurin|ujitjes/i,'Ku duhet ta përqendrojmë mbështetjen për bujqit?', 'Të krahasojmë nevojat për ujitje me ato për subvencione.', 'sipërfaqet që mbeten pa ujitje', 'nevojat e bujqve sipas komunave'],
+  [/naftës/i,'A t’i shqyrtojmë çmimet e karburanteve?', 'T’i krahasojmë çmimet e importit me ato në pompa.', 'sasinë e naftës në rezervë', 'ecurinë e çmimeve dhe gjendjen e rezervave'],
+  [/stadium/i,'Cilat punime në stadiume kanë përparësi?', 'Të fillojmë me sigurinë e tifozëve dhe të sportistëve.', 'gjendjen e objekteve', 'preventivin e punimeve për secilin stadium'],
+  [/performancës komunale/i,'Si t’i shqyrtojmë kriteret për grantin komunal?', 'Të shohim si zbatohen të njëjtat kritere në çdo komunë.', 'mënyrën e vlerësimit', 'kriteret dhe rezultatet sipas komunave'],
+  [/strehim/i,'Si t’i renditim kërkesat për strehim?', 'Të fillojmë me familjet që nuk kanë ku të banojnë.', 'numrin e familjeve në pritje', 'kriteret e përzgjedhjes dhe kapacitetet e banimit'],
+  [/zonat ekonomike|zona industriale/i,'A t’i shqyrtojmë kushtet për zonën ekonomike?', 'Të shohim cilat shërbime u mungojnë bizneseve.', 'interesimin e investitorëve', 'planin e infrastrukturës dhe koston për komunat']
+ ];
+ const issue=issues.find(([pattern])=>pattern.test(m.topic));
+ const topic=meetingTopicKind(m);
+ const subjects={
+  LOCAL_EDUCATION:['A t’i shqyrtojmë bashkë nevojat e shkollave dhe të infrastrukturës?', 'T’i ndajmë në dy kërkesa. Cila prek më shumë banorë?', 'nxënësit dhe familjet që përfitojnë', 'listën e shkollave dhe punimeve sipas urgjencës'],
+  EDUCATION:['Çka duhet të trajtojmë së pari në arsim?', 'Të fillojmë me shkollat ku mësimi po pengohet.', 'numrin e nxënësve që preken', 'listën e shkollave dhe nevojat e secilës'],
+  LOCAL:['Si t’i renditim punimet në komunë?', 'Të nisemi nga lagjet ku mungojnë shërbimet bazë.', 'banorët që do të përfitojnë', 'planin e punimeve dhe koston për secilën lagje'],
+  HEALTH:['Ku duhet ta përqendrojmë ndihmën për pacientët?', 'Së pari të shohim ku presin më gjatë pacientët.', 'kohën e pritjes dhe mungesat në staf', 'vlerësimin e kapacitetit të trajtimit'],
+  ECONOMY:['Cilin kusht duhet të plotësojë propozimi ynë?', 'Ta krahasojmë përfitimin me koston për buxhetin.', 'koston dhe burimin e financimit', 'llogaritjen e kostos dhe të përfitimit'],
+  SECURITY:['Si ta trajtojmë këtë çështje të sigurisë?', 'Ta shqyrtojmë bashkë me institucionet përgjegjëse.', 'rrezikun për qytetarët', 'vlerësimin e rrezikut'],
+  DIPLOMACY:['Ku mund të bashkëpunojmë?', 'Të gjejmë një pikë ku pajtohen të dyja palët.', 'kushtet e secilës palë', 'propozimin me shkrim'],
+  SERVICE:['A jeni të gatshëm ta shqyrtoni këtë kërkesë?', 'Po, ta shohim bashkë çka mund të zgjidhim.', 'personat e prekur dhe ndihmën që kërkojnë', 'kërkesën me shkrim']
+ };
+ const [question,start,check,document]=d.lawId
+  ?['A do ta mbështesni këtë projektligj?', 'T’i shqyrtojmë bashkë nenet ku kemi dallime.', 'ndikimin e ndryshimeve të propozuara', 'tekstin e amendamenteve']
+  :issue?.slice(1)||subjects[topic]||subjects.SERVICE;
+ const option=(code,label,text)=>({code,label,text});
+ function path(question,review,request,decline){
+  return {question,options:[option('WORKSPACE','Shqyrtoje',review),option('DOCUMENTS','Kërko hollësi',request),option('DECLINE','Refuzo',decline)]};
+ }
+ return {question,opening:[
+  option('COORDINATE','Bashkëpuno',start),
+  option('VERIFY','Kërko sqarim','Para se të vendos, dua të di më shumë për '+check+'.'),
+  option('PRIORITY','Vendos kufi','Mund të shqyrtojmë vetëm pjesën më urgjente.')
+ ],paths:{
+  COORDINATE:path('Dakord. A ta hapim tani dosjen?', 'Po, ta shqyrtojmë bashkë.', 'Së pari më dërgoni '+document+'.', 'Jo, nuk e mbështes propozimin në këtë formë.'),
+  VERIFY:path('A t’i shohim të dhënat që kemi apo doni një raport të veçantë?', 'Le të shohim çfarë kemi në dosje.', 'Më duhet një raport që përfshin '+document+'.', 'Pa të dhëna të mjaftueshme, përgjigjja ime është jo.'),
+  PRIORITY:path('Si ta përcaktojmë përparësinë?', 'Ta hapim dosjen dhe t’i krahasojmë nevojat.', 'Më sillni '+document+' dhe shënoni çka nuk mund të presë.', 'Nuk shoh arsye për trajtim me përparësi.')
+ }};
+}
