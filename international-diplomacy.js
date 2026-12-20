@@ -210,7 +210,7 @@ function openInternationalRatification(id){var a=internationalAgreement(id);if(!
 function internationalMeetingPartner(m){
     if(m.internationalPartnerId && state.internationalDiplomacy.institutions[m.internationalPartnerId])return m.internationalPartnerId;
     var text=m.targetName || '';
-    return /SHBA|Ambasadori Amerikan/.test(text)?'USA':/BE-së/.test(text)?'EU':/Gjerman|Francës/.test(text)?'GERMANY':/Mbretërisë së Bashkuar/.test(text)?'UK':/NATO|COMKFOR/.test(text)?'NATO':/Republikës së Shqipërisë/.test(text)?'ALBANIA':/Republikës së Turqisë/.test(text)?'TURKEY':null;
+    return /SHBA|Ambasadori Amerikan/.test(text)?'USA':/BE-së/.test(text)?'EU':/Francës/.test(text)?'WL_FRANCE':/Gjerman/.test(text)?'GERMANY':/Mbretërisë së Bashkuar/.test(text)?'UK':/NATO|COMKFOR/.test(text)?'NATO':/Republikës së Shqipërisë/.test(text)?'ALBANIA':/Republikës së Turqisë/.test(text)?'TURKEY':null;
 }
 
 // Phase 12: communications share the existing diplomatic registry, relations and clock.
@@ -268,7 +268,15 @@ function requestInternationalCommunication(partnerId,topic,kind,goal){return com
 function finishInternationalCommunicationMeeting(m){
     if(!m.communicationId)return;
     var c=state.internationalDiplomacy.communications.find(function(c){return c.id===m.communicationId;});
-    if(c && completeInternationalCommunication(c))m.outcome=c.response;
+    if(c && completeInternationalCommunication(c)){
+        const flow=state.meetingScenes?.['visual:scheduled:'+m.id]?.negotiationFlow;
+        if(flow?.status==='FAILED'){
+            // A declined visit closes the contact without a follow-up commitment.
+            delete c.promise;
+            c.response=m.outcome;
+            c.history.at(-1).text=c.response;
+        }else m.outcome=flow?.status==='AGREED'?m.outcome+' '+c.response:c.response;
+    }
     sealInternationalState(state.internationalDiplomacy);
 }
 function processInternationalCommunications(){

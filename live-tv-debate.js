@@ -69,7 +69,7 @@ answerCareerDebate=function(id,step,code){
 };
 function continueLiveTVDebate(id){
  const r=careerDebate(id);if(!r?.liveTV?.feedback||r.status!=='ACTIVE')return false;
- const ok=careerCommit(()=>{const current=careerDebate(id);current.liveTV.feedback=null;if(current.answers.length===5){current.status='COMPLETED';careerLog('Debati për '+CAREER_DEBATE_TOPICS[current.topic].name+' përfundoi; qëndrimet u regjistruan dhe u vlerësuan në sondazh.');}});
+ const ok=careerCommit(()=>{const current=careerDebate(id);current.liveTV.feedback=null;if(current.answers.length===5){current.status='COMPLETED';if(typeof captureDebateFollowup==='function')captureDebateFollowup(current);careerLog('Debati për '+CAREER_DEBATE_TOPICS[current.topic].name+' përfundoi; qëndrimet u regjistruan dhe u vlerësuan në sondazh.');}});
  if(ok){liveTVSaveBlocked=false;renderCareerDebate(id);}return ok;
 }
 function retryLiveTV(id){liveTVSaveBlocked=false;liveTVStart(id);}

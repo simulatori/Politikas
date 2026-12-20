@@ -22,9 +22,9 @@ const MANDATE_AFTERSHOCKS={
   ['Përgjigjja publike','Raporto çfarë u vendos realisht. Një deklaratë nuk i kthen kompetencat vetvetiu.',[['ACCOUNT','Publiko gjendjen e kompetencave','Pa ndryshime të fshehta në institucione.',0],['DENY','Thuaj se nuk ka më kompetenca shtesë','Nëse vazhdojnë, mohimi dëmton besueshmërinë.',0],['END','Mbylle raportimin','Mbikëqyrja institucionale vazhdon.',0]]]]}
 };
 Object.assign(PREMIER_EPISODES,MANDATE_AFTERSHOCKS);
-MANDATE_AFTERSHOCKS.PILOT_MANDATE.timeNote='Nisja e pilotit përdor dy blloqe kohe dhe përshtatja një, sipas sistemit ekzistues. Shqyrtimi i parë pa nisje përdor një bllok.';
-MANDATE_AFTERSHOCKS.CONTRACT_CLIFF.timeNote='Shqyrtimi i parë ose dalja nga kontrata përdor një bllok kohe. Konfirmimi i një daljeje të paguar nuk e përsërit pagesën.';
-MANDATE_AFTERSHOCKS.POWERS_REVIEW.timeNote='Shqyrtimi dhe vendimet për kompetencat përdorin kohën e procedurës ekzistuese. Efektet institucionale nuk përsëriten nga konfirmimi.';
+MANDATE_AFTERSHOCKS.PILOT_MANDATE.timeNote='Shqyrto rezultatet e pilotit para se të vendosësh për vazhdimin.';
+MANDATE_AFTERSHOCKS.CONTRACT_CLIFF.timeNote='Konfirmimi i një daljeje të paguar nuk e përsërit pagesën.';
+MANDATE_AFTERSHOCKS.POWERS_REVIEW.timeNote='Efektet institucionale nuk përsëriten nga konfirmimi.';
 const afterCandidates=premierCandidates,afterBegin=premierBegin,afterApply=premierApply,afterEvidence=premierEvidence,
  afterUnavailable=premierChoiceUnavailable,afterChoices=premierChoices,afterTime=premierTimeCost,afterTimeout=premierTimeoutChoice,
  afterBallot=negotiatedLawBallot,afterValidate=validateLoadedState,afterCommissionSync=syncCommissioning;
@@ -59,7 +59,7 @@ premierCandidates=function(st){const guarded=new Set((premierDB(st)?.records||[]
 premierBegin=function(kind,source){const r=afterBegin(kind,source);if(r&&MANDATE_AFTERSHOCKS[kind])r.aftershock={pilotId:null,accepted:false,required:kind==='PILOT_MANDATE',untilTurn:state.turnCount+16,invitation:null};return r;};
 premierTimeCost=function(r,code){if(r.kind==='PILOT_MANDATE'&&['START','RETRY'].includes(code)||r.kind==='CONTRACT_CLIFF'&&code==='EXIT'||r.kind==='POWERS_REVIEW'&&['RETURN','RETAIN'].includes(code))return 0;return afterTime(r,code);};
 premierChoices=function(r){const choices=afterChoices(r);if(r.kind==='CONTRACT_CLIFF'&&afterSociety(r.source.id)?.buyoutReceipt)return choices.map(o=>o[0]==='EXIT'?['EXIT','Konfirmo daljen tashmë të paguar','Pa pagesë të dytë. Mirëmbajtja vijon me €0.2M/javë deri në afatin origjinal.',0]:o);return choices;};
-function afterNative(ok){if(!ok)throw Error('Veprimi burimor nuk u krye. Kontrollo kohën, fondet dhe gjendjen e dosjes.');}
+function afterNative(ok){if(!ok)throw Error('Veprimi burimor nuk u krye. Kontrollo fondet dhe gjendjen e dosjes.');}
 function afterPowers(r,code){const c=afterSociety(r.source.id);if(Number.isInteger(c.revokedTurn))return;if(c.stage==='REVIEW'&&c.status==='OPEN'){afterNative(chooseSocietalCase(c.id,code));return;}if(code==='RETURN'&&c.choice==='RETAIN'&&socioPowersActive(state)){const latest=socioDB().cases.findLast(x=>x.kind==='POWERS'&&['GRANT','RETAIN'].includes(x.choice));if(latest?.id!==c.id)throw Error('Ka autorizim tjetër më të ri. Shqyrto dosjen e tij përpara kthimit të kompetencave.');afterNative(revokeSocietalPowers());return;}if(code==='RETAIN'&&c.choice==='RETURN')throw Error('Kompetencat u kthyen. Kjo dosje nuk mund t’i aktivizojë sërish.');}
 premierChoiceUnavailable=function(r,code){if(!MANDATE_AFTERSHOCKS[r.kind])return afterUnavailable(r,code);
  if(r.kind==='PILOT_MANDATE'&&code==='RETRY'){const p=afterPilot(r);return !p||p.status!=='REPORTED'||p.result?.success||p.adapted?'Përshtatja kërkon pilot të dështuar, ende të papërshtatur.':'';}

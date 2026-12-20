@@ -43,6 +43,7 @@ function processPartyStrategiesWeek(turn){
   else if(role==='PAUSED'){action.strategy='PAUSED';action.text='Pret formimin e qeverisë; nuk ndërmerr veprime ekzekutive.';}
   else if(pay(3000)){action.strategy='ORGANIZE';action.text='Organizon degët dhe ruan fondet për fushatën.';}
   if(!action.motion&&role==='OPPOSITION')action.motion=partyAICheckConfidence(party,turn);
+  if(typeof partyAIRespondToPlayer==='function')partyAIRespondToPlayer(action);
   action.afterFunds=p.partyFunds;d.actions.push(action);d.parties[party]={turn,strategy:action.strategy,role,actionId:action.id};
  }
  syncElectoralMemory(state);return true;

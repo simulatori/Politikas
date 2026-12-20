@@ -25,7 +25,7 @@ const MANDATE_DILEMMAS={
   ['Telefonata gjatë vizitës','Ministri koordinues kërkon autorizim. Aftësia, besnikëria dhe anulimet e tua të mëparshme ndikojnë gatishmërinë e tij.',[['DELEGATE','Autorizo ekipin në vend','Nëse koordinuesi e merr përsipër, alokohet fondi origjinal vetëm një herë.',0],['DIRECT','Merr vendimin nga distanca','Financo reagimin; takimi i mbetur ndërpritet.',0],['RETURN','Kthehu menjëherë për reagimin','Financo reagimin dhe anulo mundësinë diplomatike të mbetur.',0]]],
   ['Raporti kur kthehesh','Shih fondin, takimin dhe vendimin e ekipit. Anulimi politik i një autorizimi nuk e kthen mbrapsht pagesën e bërë.',[['BACK','Mbështet vendimin e autorizuar','Koordinuesi fiton besim në mandatin që i dhe.',0],['OVERRIDE','Distancohu nga vendimi i ekipit','Besnikëria ulet; herën tjetër mund të hezitojë. Fondi nuk rimbursohet.',0],['FUND_NOW','Autorizo vetë fondin ende të papaguar','Vetëm nëse emergjenca është ende aktive dhe brenda afatit.',0]]]]}
 };
-MANDATE_DILEMMAS.GOVERNMENT_ABSENCE.timeNote="Nisja përdor një bllok kohe; reagimi urgjent në vend dhe anulimi nuk kërkojnë kohë shtesë në agjendë.";
+MANDATE_DILEMMAS.GOVERNMENT_ABSENCE.timeNote="Mund ta anulosh nisjen nëse situata kërkon reagim urgjent në vend.";
 Object.assign(PREMIER_EPISODES,MANDATE_DILEMMAS);
 const dilemmaCandidates=premierCandidates,dilemmaBegin=premierBegin,dilemmaApply=premierApply,
  dilemmaEvidence=premierEvidence,dilemmaChoices=premierChoices,dilemmaUnavailable=premierChoiceUnavailable,dilemmaPay=premierPay,

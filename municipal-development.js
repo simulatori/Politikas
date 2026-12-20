@@ -56,6 +56,20 @@ const MUNICIPAL_14_SECTORS={
 const MUNICIPAL_14_STATUS={AVAILABLE:'Në katalog',PROPOSED:'I propozuar',REVIEW:'Në shqyrtim',DEFERRED:'I shtyrë',REJECTED:'I refuzuar',APPROVED:'I miratuar',FUNDED:'I financuar',ACTIVE:'Në zbatim',DELAYED:'I vonuar',COMPLETED:'I përfunduar',CANCELLED:'I anuluar'};
 const MUNICIPAL_14_METRICS={education:'Arsimi',health:'Shëndetësia',water:'Uji',connectivity:'Lidhshmëria',services:'Shërbimet',employment:'Punësimi',development:'Zhvillimi',infrastructure:'Infrastruktura'};
 function municipal14Records(st){return (st.governmentCatalog?.projects||[]).filter(function(p){return p.municipal14;});}
+function municipalProjectSpec(st,m,id,parts){
+    var mid=m.id,kind=MUNICIPAL_14_SECTORS[parts[1]],ministry=st.ministries.find(function(x){return x.id===kind.ministry;});
+    if(!ministry || !st.stateSectors.some(function(s){return s.id===kind.sector;}))throw Error('Sektori ose ministria mungon: '+parts[1]);
+    var costM=Number(parts[3]),duration=Number(parts[4]);
+    return {
+        id:id,municipal14:true,municipalityId:mid,title:parts[0],desc:parts[2],problem:'Nevojë për '+kind.service.toLocaleLowerCase('sq')+': '+parts[2]+'.',
+        field:parts[1],sector:kind.sector,ministry:ministry.name,institution:'Zbatues: Komuna '+m.name+'; financues dhe mbikëqyrës: '+ministry.name,
+        costB:costM/1000,duration:duration,fundingSource:'Buxheti qeveritar — ndarje e vetme në financim',
+        serviceImpact:kind.service,metric:kind.metric,metricGain:+Math.min(1.8,0.4+Math.sqrt(costM)*0.35).toFixed(2),
+        sectorGain:+Math.min(1.2,costM*0.12).toFixed(2),publicImpact:'Përmirëson vetëm shërbimin e përcaktuar. Rezultati ekonomik nuk garantohet; nuk jep rritje automatike politike.',
+        status:'AVAILABLE',createdTurn:st.turnCount,createdDate:'Ende pa propozim',progress:0,elapsed:0,spentB:0,remainingB:0,
+        fundingCommitted:false,effectsApplied:false,appliedFraction:0,effectMode:'GRADUAL',tasks:[],history:[],label:'Projekt i simuluar',approvalEffect:0
+    };
+}
 function migrateMunicipalDevelopment(st){
     if(!st.governmentCatalog)throw Error('Kërkohet migrimi i Fazës 13 para katalogut komunal.');
     if(!Array.isArray(st.municipalities) || new Set(st.municipalities.map(function(m){return m.id;})).size!==38 || st.municipalities.length!==38)throw Error('Lista e komunave duhet të ketë saktësisht 38 identifikues unikë.');
@@ -67,18 +81,7 @@ function migrateMunicipalDevelopment(st){
         row.slice(2).forEach(function(spec,index){
             var id='mun14_'+row[0]+'_'+(index+1);
             if(st.governmentCatalog.projects.some(function(p){return p.id===id;}))return;
-            var parts=spec.split('~'),kind=MUNICIPAL_14_SECTORS[parts[1]],ministry=st.ministries.find(function(x){return x.id===kind.ministry;});
-            if(!ministry || !st.stateSectors.some(function(s){return s.id===kind.sector;}))throw Error('Sektori ose ministria mungon: '+parts[1]);
-            var costM=Number(parts[3]),duration=Number(parts[4]);
-            st.governmentCatalog.projects.push({
-                id:id,municipal14:true,municipalityId:mid,title:parts[0],desc:parts[2],problem:'Nevojë për '+kind.service.toLocaleLowerCase('sq')+': '+parts[2]+'.',
-                field:parts[1],sector:kind.sector,ministry:ministry.name,institution:'Zbatues: Komuna '+m.name+'; financues dhe mbikëqyrës: '+ministry.name,
-                costB:costM/1000,duration:duration,fundingSource:'Buxheti qeveritar — ndarje e vetme në financim',
-                serviceImpact:kind.service,metric:kind.metric,metricGain:+Math.min(1.8,0.4+Math.sqrt(costM)*0.35).toFixed(2),
-                sectorGain:+Math.min(1.2,costM*0.12).toFixed(2),publicImpact:'Përmirëson vetëm shërbimin e përcaktuar. Rezultati ekonomik nuk garantohet; nuk jep rritje automatike politike.',
-                status:'AVAILABLE',createdTurn:st.turnCount,createdDate:'Ende pa propozim',progress:0,elapsed:0,spentB:0,remainingB:0,
-                fundingCommitted:false,effectsApplied:false,appliedFraction:0,effectMode:'GRADUAL',tasks:[],history:[],label:'Projekt i simuluar',approvalEffect:0
-            });
+            st.governmentCatalog.projects.push(municipalProjectSpec(st,m,id,spec.split('~')));
         });
     });
     municipal14Records(st).forEach(function(p){
@@ -103,7 +106,8 @@ function validateMunicipalDevelopment(st){
         if(p.effectsApplied && p.status!=='COMPLETED' || p.status==='COMPLETED' && (p.progress!==100 || !p.effectsApplied && (!p.effectComponents || !Object.values(p.effectComponents.components).every(function(c){return c.processedFraction===1;}))))invalid();
         if(!['GRADUAL','COMPLETION'].includes(p.effectMode) || !Number.isFinite(p.appliedFraction) || p.appliedFraction<0 || p.appliedFraction>1 || !Number.isFinite(p.approvedFundingB) || p.approvedFundingB<0 || p.approvedFundingB>p.costB)invalid();
     });
-    if(records.length!==114)throw Error('Katalogu komunal duhet të ketë 114 projekte.');
+    if(records.filter(p=>!p.roadPlan).length!==114)throw Error('Katalogu bazë komunal duhet të ketë 114 projekte.');
+    validateMunicipalCooperation(st,records);
     (st.pmInboxRequests||[]).filter(function(r){return r.municipal14;}).forEach(function(r){if(!records.some(function(p){return p.id===r.projectId && p.municipalityId===r.municipalityId;}) || !Number.isInteger(r.dueTurn) || !Number.isInteger(r.postponements) || !Array.isArray(r.decisions))throw Error('Kërkesa komunale e ruajtur është e pavlefshme.');});
 }
 function municipal14Find(id){return municipal14Records(state).find(function(p){return p.id===id;});}
@@ -123,6 +127,9 @@ function municipalProjectAction(id,action){
     if(!assertGovernmentAuthority('Vendimi për projektin komunal'))return false;
     if(state.pendingVote || weeklyProcessing || (state.weekCalendar?.transition && !weeklyVisualCommit)){showToast('Përfundoni votimin ose kalimin e javës para vendimit.');return false;}
     var p=municipal14Find(id);if(!p)return false;
+    if(p.roadPlan&&municipal14RequestRecords(state).some(r=>r.projectId===id&&r.status==='PENDING')){
+        showToast('Shqyrto fillimisht kërkesën e kryetarit të komunës.');return false;
+    }
     if(['APPROVE','FUND','RESUME'].includes(action)&&municipalAusterity(state)){showToast('FMN: investimet kapitale ne 38 komunat jane ngrire.');return false;}
     var before=JSON.stringify(state);
     if(action==='PROPOSE' && p.status==='AVAILABLE'){
@@ -211,18 +218,59 @@ function municipal14Card(p){
     var m=state.municipalities.find(function(m){return m.id===p.municipalityId;}),e=catalogEscape;
     return '<article class="candidate-card municipal14-card"><strong>'+e(p.title)+'</strong><p>Projekt · '+e(m.name)+' · '+MUNICIPAL_14_SECTORS[p.field].name+' · '+MUNICIPAL_14_STATUS[p.status]+'</p><p>'+municipal14Money(p.costB)+' · '+p.duration+' javë · '+e(p.serviceImpact)+' +'+p.metricGain+'/10</p><progress max="100" value="'+p.progress+'"></progress><p>'+p.progress.toFixed(0)+'% · '+e(p.desc)+'</p><button class="action-btn" onclick="openMunicipalProject14(\''+p.id+'\')">Detajet dhe financimi</button></article>';
 }
+// Historical reference only. MAPL/KQZ 2025, table reproduced by Mamushë, p. 5.
+// https://mamushe.rks-gov.net/wp-content/uploads/2025/09/DERGI-SAYI-17-finish.pdf#page=5
+// These are not simulated election returns. Never allocate them using mayoral votes.
+const MUNICIPAL_SEATS_2025=Object.freeze({
+    m_decani:21,m_gjakova:35,m_drenasi:27,m_gjilani:35,m_dragashi:21,m_istogu:27,
+    m_kacaniku:21,m_klina:27,m_fushkosova:31,m_kamenica:21,m_mitrovica_j:31,
+    m_mitrovica_v:15,m_leposaviqi:15,m_lipjani:31,m_novoberda:15,m_obiliqi:21,
+    m_rahoveci:27,m_peja:35,m_podujeva:35,m_prishtina:51,m_prizreni:41,
+    m_skenderaj:27,m_shtimja:21,m_shterpce:19,m_suhareka:27,m_ferizaj:41,
+    m_vitia:27,m_vushtrria:31,m_zubinpotoku:15,m_zvecani:15,m_malisheva:27,
+    m_juniku:15,m_mamusha:15,m_hanielezit:15,m_gracanica:19,m_ranillugu:15,
+    m_parteshi:15,m_kllokoti:15
+});
+
+// Read the original ledgers. A grant is part of budgetM, not another credit.
+function municipalProfileData(st,id){
+    const m=st.municipalities.find(x=>x.id===id);
+    if(!m)return null;
+    const grants=st.municipalGrants;
+    const annual=(grants?.allocations||[]).filter(r=>r.year===st.year);
+    const paid=annual.filter(r=>Number.isInteger(r.fundedTurn));
+    const grantM=paid.reduce((n,r)=>n+(r.shares?.[id]??0)*1000,0);
+    const agreementsM=strategyMunicipalFunding(st,id);
+    const projects=municipal14Records(st).filter(p=>p.municipalityId===id);
+    const contracts=projects.filter(p=>p.fundingCommitted);
+    const sum=field=>contracts.reduce((n,p)=>n+p[field],0);
+    const seats=MUNICIPAL_SEATS_2025[id];
+    const extended=[];
+    if(['m_mitrovica_v','m_gracanica','m_shterpce'].includes(id))extended.push('Kujdesi shëndetësor dytësor');
+    if(id==='m_mitrovica_v')extended.push('Arsimi i lartë');
+    return {m,profile:st.municipalityProfiles?.[id]||{},population:institutionMunicipalPopulation(st)[id],
+        seats,extended,projects,contracts,baseM:grants?.baseBudgets?.[id],agreementsM,
+        grantM:grants?grantM:null,pendingGrant:annual.find(r=>r.fundedTurn===null),
+        committedB:sum('approvedFundingB'),spentB:sum('spentB'),remainingB:sum('remainingB')};
+}
+
 function openMunicipalDevelopment(mid){
-    switchMainTab('tab-elections');switchSubTab('elec','municipalities',document.querySelector('#tab-elections .sub-pill'));renderMunicipalities();
+    switchMainTab('tab-municipalities');
     document.getElementById('mun14Municipality').value=mid||'';document.getElementById('mun14Sector').value='';document.getElementById('mun14Status').value='';filterMunicipalDevelopment();document.getElementById('municipalProjectTools').open=true;
     toggleModal('interactiveActionModal',false);document.getElementById('municipalDevelopment14').scrollIntoView({block:'start'});
 }
 function openMunicipalProject14(id){
     var p=municipal14Find(id);if(!p)return;var m=state.municipalities.find(function(m){return m.id===p.municipalityId;}),e=catalogEscape;
+    const pending=p.roadPlan&&municipal14RequestRecords(state).find(r=>r.projectId===id&&r.status==='PENDING');
+    if(pending)return openMunicipal14Request(pending.id);
     var buttons=[];
-    function action(label,code){buttons.push('<button class="action-btn btn-gold" '+(['APPROVE','FUND','RESUME'].includes(code)&&municipalAusterity(state)?'disabled':'')+' onclick="municipalProjectAction(\''+p.id+'\',\''+code+'\')">'+label+'</button>');}
+    function action(label,code){
+        if(!agendaExecutive())return;
+        buttons.push('<button class="action-btn btn-gold" '+(['APPROVE','FUND','RESUME'].includes(code)&&municipalAusterity(state)?'disabled':'')+' onclick="municipalProjectAction(\''+p.id+'\',\''+code+'\')">'+label+'</button>');
+    }
     if(p.status==='AVAILABLE')action('Propozo për financim','PROPOSE');
     if(p.status==='PROPOSED')action('Paraqit për shqyrtim qeveritar','REVIEW');
-    if(p.status==='REVIEW')action('Mirato pas shqyrtimit','APPROVE');
+    if(p.status==='REVIEW')action('Mirato financimin qeveritar','APPROVE');
     if(p.status==='APPROVED')action('Ndaj '+municipal14Money(p.costB)+' nga buxheti','FUND');
     if(['PROPOSED','REVIEW','APPROVED'].includes(p.status)){action('Shty vlerësimin për dy javë','DEFER');action('Refuzo propozimin','REJECT');}
     if(p.status==='DEFERRED')action('Rihap vlerësimin pas afatit','REOPEN');
@@ -273,10 +321,11 @@ function municipal14Municipalities(st,filters){
     });
 }
 function municipal14RequestRecords(st,mid){return (st.pmInboxRequests||[]).filter(function(r){return r.municipal14 && (!mid || r.municipalityId===mid);});}
-function createMunicipal14Request(mid){
+function createMunicipal14Request(mid,proposal){
     var candidates=municipal14Records(state).filter(function(p){return (!mid||p.municipalityId===mid) && p.status==='AVAILABLE' && !p.requestIssued;});
-    if(!candidates.length)return null;
-    var p=candidates[(state.turnCount*7)%candidates.length],m=state.municipalities.find(function(m){return m.id===p.municipalityId;});
+    if(!proposal&&!candidates.length)return null;
+    var p=proposal||candidates[(state.turnCount*7)%candidates.length],m=state.municipalities.find(function(m){return m.id===p.municipalityId;});
+    if(p.requestIssued||p.status!=='AVAILABLE')return null;
     var req={id:'request:'+p.id,municipal14:true,projectId:p.id,municipalityId:m.id,senderName:m.mayorName,senderRole:'Kryetari i komunës '+m.name,category:'Zhvillim',title:'Kërkesë: '+p.title,desc:p.problem,
         proposedCostB:p.costB,importance:p.costB>=.003?'E lartë':'Mesatare',status:'PENDING',createdTurn:state.turnCount,dueTurn:state.turnCount+3,deadlineWeeks:3,postponements:0,decisions:[],
         consequenceText:'Mosveprimi ul marrëdhënien me komunën me 1 pikë dhe kënaqësinë vendore me 0.5 pikë; nuk shpenzon fonde.',options:[]};
@@ -285,10 +334,13 @@ function createMunicipal14Request(mid){
 function processMunicipalRequestsWeek(){
     municipal14RequestRecords(state).forEach(function(r){
         if(r.status!=='PENDING')return;r.deadlineWeeks=Math.max(0,r.dueTurn-state.turnCount);
-        if(state.turnCount>=r.dueTurn){r.status='EXPIRED';r.expiredTurn=state.turnCount;r.outcomeMsg='Afati i kërkesës komunale skadoi pa përgjigje.';r.decisions.push({turn:state.turnCount,action:'EXPIRED'});municipal14RequestConsequence(r,-1,-.5);addMediaNews('Komunat',r.outcomeMsg+' '+r.title,'CRITICAL');}
+        if(state.turnCount>=r.dueTurn){r.status='EXPIRED';const expired=municipal14Find(r.projectId);if(expired?.roadPlan&&expired.status==='AVAILABLE')municipal14Set(expired,'REJECTED','Afati i propozimit skadoi.');r.expiredTurn=state.turnCount;r.outcomeMsg='Afati i kërkesës komunale skadoi pa përgjigje.';r.decisions.push({turn:state.turnCount,action:'EXPIRED'});municipal14RequestConsequence(r,-1,-.5);addMediaNews('Komunat',r.outcomeMsg+' '+r.title,'CRITICAL');}
     });
     // One request per four game weeks, at most two open. Stable project flags prevent repeats after archiving/reloading.
-    if(state.turnCount%4===0 && state.governmentFormed && !municipal14RequestRecords(state).some(function(r){return r.createdTurn===state.turnCount;}) && municipal14RequestRecords(state).filter(function(r){return r.status==='PENDING';}).length<2)createMunicipal14Request();
+    if(state.turnCount%4===0 && state.governmentFormed && canRequestMunicipalProposal(state)){
+        if(state.turnCount%8===4&&requestMunicipalAsphalt())return;
+        createMunicipal14Request();
+    }
 }
 function municipal14RequestConsequence(r,relation,satisfaction){
     var m=state.municipalities.find(function(m){return m.id===r.municipalityId;}),prof=state.municipalityProfiles[r.municipalityId];
@@ -328,5 +380,12 @@ function openMunicipal14Request(id){
     var r=municipal14RequestRecords(state).find(function(r){return r.id===id;});if(!r)return;
     var p=municipal14Find(r.projectId),m=state.municipalities.find(function(m){return m.id===r.municipalityId;}),e=catalogEscape;
     document.getElementById('interactiveActionModalContent').innerHTML='<div class="municipal14 catalog13"><h2>'+e(r.title)+'</h2><p>'+e(r.senderName)+' · '+e(m.name)+' · Kërkesë komunale</p><p>'+e(r.desc)+'</p><p>Kosto e propozuar: '+municipal14Money(r.proposedCostB)+' · Rëndësia: '+e(r.importance)+' · Afati: '+e(diplomaticDate(r.dueTurn))+'</p><p>Pranimi hap vlerësimin e grantit. Fondet ndahen te projekti pas miratimit; komuna zbaton punën. Refuzimi ose skadimi shkakton pakënaqësi në komunë. Shtyrja lejohet një herë dhe mund të dëmtojë bashkëpunimin.</p><p>'+e(r.outcomeMsg||'Në pritje të vendimit.')+'</p>'+(r.status==='PENDING'?'<div class="candidate-actions">'+[['APPROVE','Prano për vlerësim'],['REJECT','Refuzo'],['DEFER','Shty përgjigjen për tri javë']].map(function(a){return '<button class="action-btn" onclick="resolveMunicipal14Request(\''+id+'\',\''+a[0]+'\')">'+a[1]+'</button>';}).join('')+'</div>':'')+'<details><summary>Vendimet e ruajtura</summary>'+r.decisions.map(function(d){return '<p>'+e(diplomaticDate(d.turn))+' · '+e(({APPROVE:'Pranuar',REJECT:'Refuzuar',DEFER:'Shtyrë',EXPIRED:'Skaduar'})[d.action])+'</p>';}).join('')+'</details><button class="action-btn" onclick="openMunicipalProject14(\''+p.id+'\')">Hap projektin</button><button class="action-btn" onclick="openMunicipalDevelopment(\''+m.id+'\')">Kthehu te komuna</button></div>';
+    const panel=document.querySelector?.('#interactiveActionModalContent .municipal14');
+    if(panel&&p.roadPlan&&r.status==='PENDING'){
+        panel.querySelector('[onclick^="openMunicipalProject14"]')?.remove();
+        const hint=document.createElement('p');
+        hint.textContent='Pranimi nis shqyrtimin njëjavor. Pastaj mirato ose refuzo grantin te Zhvillimi → Propozimet e komunave.';
+        panel.querySelector('.candidate-actions')?.before(hint);
+    }
     toggleModal('interactiveActionModal',true);
 }

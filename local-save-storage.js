@@ -1,8 +1,32 @@
 /* Manual snapshots use IndexedDB; transaction autosaves keep the synchronous contract. */
-let uiSaveTimer=null,localSlotsReady=null,localSlotCache=null,localSlotBusy=false;
+let uiSaveTimer=null,uiSaveIdle=null,localSlotsReady=null,localSlotCache=null,localSlotBusy=false;
 const legacySlotRead=getSaveSlots,legacySlotSave=saveToSlot,legacySlotLoad=loadFromSlot,legacySlotRender=renderSaveSlots;
-function scheduleUIAutosave(){if(uiSaveTimer!==null)return;uiSaveTimer=setTimeout(()=>{uiSaveTimer=null;saveGameAuto();},400);}
-if(typeof window.addEventListener==='function')window.addEventListener('pagehide',()=>{if(uiSaveTimer!==null){clearTimeout(uiSaveTimer);uiSaveTimer=null;saveGameAuto();}});
+function scheduleUIAutosave(){if(uiSaveTimer!==null||uiSaveIdle!==null)return;uiSaveTimer=setTimeout(()=>{uiSaveTimer=null;if(typeof window.requestIdleCallback==='function')uiSaveIdle=window.requestIdleCallback(()=>{uiSaveIdle=null;saveGameAuto();},{timeout:1200});else saveGameAuto();},400);}
+function flushPendingUIAutosave(){if(uiSaveTimer!==null||uiSaveIdle!==null){if(uiSaveTimer!==null)clearTimeout(uiSaveTimer);if(uiSaveIdle!==null&&typeof window.cancelIdleCallback==='function')window.cancelIdleCallback(uiSaveIdle);uiSaveTimer=null;uiSaveIdle=null;saveGameAuto();}}
+if(typeof window.addEventListener==='function')window.addEventListener('pagehide',flushPendingUIAutosave);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingUIAutosave();});
+
+// Repack only an already durable autosave. A failed/stale worker never changes
+// the current save, simulation, manual slots or the synchronous commit contract.
+let autosaveCompressionPending=null,autosaveCompressionTimer=null,autosaveCompressionRunning=false;
+function scheduleAutosaveCompression(json,raw){
+ if(typeof Worker==='undefined'||json.length<100000||raw.startsWith('RKS-LZW1:'))return;
+ autosaveCompressionPending={json,raw};
+ if(autosaveCompressionTimer===null&&!autosaveCompressionRunning)autosaveCompressionTimer=setTimeout(runAutosaveCompression,600);
+}
+async function runAutosaveCompression(){
+ autosaveCompressionTimer=null;const job=autosaveCompressionPending;autosaveCompressionPending=null;if(!job||autosaveCompressionRunning)return;
+ autosaveCompressionRunning=true;
+ try{
+  if(lastAutosaveJSON!==job.json||lastAutosaveRaw!==job.raw||localStorage.getItem(STORAGE_KEY_AUTO)!==job.raw)return;
+  const packed=await packManualSnapshot(job.json);
+  if(typeof packed!=='string'||!packed.startsWith('RKS-LZW1:')||packed.length>=job.raw.length)return;
+  // Another commit/tab may have written while the worker was busy.
+  if(lastAutosaveJSON!==job.json||lastAutosaveRaw!==job.raw||localStorage.getItem(STORAGE_KEY_AUTO)!==job.raw)return;
+  localStorage.setItem(STORAGE_KEY_AUTO,packed);lastAutosaveRaw=packed;
+ }catch{/* Original atomic localStorage value remains intact. */}
+ finally{autosaveCompressionRunning=false;if(autosaveCompressionPending&&autosaveCompressionTimer===null)autosaveCompressionTimer=setTimeout(runAutosaveCompression,600);}
+}
 function localSaveDatabase(){return new Promise((resolve,reject)=>{if(typeof indexedDB==='undefined'){reject(Error('IndexedDB nuk është i disponueshëm.'));return;}const req=indexedDB.open('republika-local-saves',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('slots'))req.result.createObjectStore('slots');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Mbyll dritaren tjetër të lojës për ta hapur ruajtjen lokale.'));});}
 async function localSlotTransaction(mode,work){const db=await localSaveDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('slots',mode),store=tx.objectStore('slots');let result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Ruajtja u ndërpre.'));try{work(store,value=>{result=value;});}catch(error){tx.abort();reject(error);}});}finally{db.close();}}
 function initialiseLocalSlots(){if(localSlotsReady)return localSlotsReady;localSlotsReady=(async()=>{const old=legacySlotRead();if(!old)throw Error('Slotet e vjetra nuk lexohen; nuk u ndryshuan.');const rows=await localSlotTransaction('readwrite',(store,done)=>{const values=[null,null,null];for(let i=0;i<3;i++){const req=store.get(i);req.onsuccess=()=>{values[i]=req.result||old[i]||null;if(!req.result&&old[i])store.put(old[i],i);};}done(values);});localSlotCache=rows;

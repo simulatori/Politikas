@@ -76,8 +76,12 @@ function institutionFreezeDispatch(){const d=institutionDB();if(d&&d.dispatch?.t
 function institutionalProjectQueued(st,key){const d=institutionDB(st);if(!d||d.legacyProjects.includes(key)||!institutionProject(st,key)||institutionProject(st,key).complete)return false;return !(d.dispatch?.turn===st.turnCount?d.dispatch.keys:institutionSelection(st)).includes(key);}
 function institutionTrustPenalty(st,party){return Math.min(20,institutionRows(st,'TRUST').filter(r=>r.partner===party&&r.status==='FAILED').length*8);}
 function institutionJusticeIndependent(st){return !institutionRows(st,'JUSTICE').some(r=>r.choice==='INTERFERE'&&r.startTurn+24>st.turnCount);}
-function institutionOccupantLive(st,p){return !!p?.occupant&&st.foreignInvestments.bidders.some(b=>b.id===p.occupant&&['NEGOTIATING','SIGNED','COMPLETED'].includes(b.status))&&!socioAnchorClosed(st,p.occupant);}
-function institutionCheckSite(st,r){const p=institutionDB(st)?.parcels[r.city];if(!p)return;if(!['RESERVE','INDUSTRY'].includes(p.use)||institutionRows(st,'LAND').some(x=>x.source===r.city&&x.status==='ACTIVE'&&['SELL','AGRI','HOUSING','NATURE'].includes(x.choice)))throw Error('Parcela publike është shitur ose ka përdorim tjetër. Ndrysho zonimin ose rikthe pronën.');if(institutionOccupantLive(st,p)&&p.occupant!==r.source)throw Error('Parcela është rezervuar për një investim tjetër.');p.occupant=r.source;}
+function institutionOccupantLive(st,p){
+    if(!p)return false;
+    if(parkLive(st,p.occupant))return true;
+    return parkTenants(st).some(r=>institutionDB(st).parcels[r.city]===p);
+}
+function institutionCheckSite(st,r){const p=institutionDB(st)?.parcels[r.city];if(!p)return;if(!['RESERVE','INDUSTRY'].includes(p.use)||institutionRows(st,'LAND').some(x=>x.source===r.city&&x.status==='ACTIVE'&&['SELL','AGRI','HOUSING','NATURE'].includes(x.choice)))throw Error('Parcela publike është shitur ose ka përdorim tjetër. Ndrysho zonimin ose rikthe pronën.');if(parkLive(st,p.occupant)&&p.occupant!==r.source)return parkReserve(st,r);p.occupant=r.source;}
 function institutionOperatingSavings(st,operating){return Math.min(operating,new Set(institutionRows(st,'DEPOP').filter(r=>r.choice==='SHARE'&&r.status==='DONE').map(r=>r.source)).size*.00005);}
 const institutionOldAllocation=productionAllocation,institutionSavings=sectorExpansionSavings,institutionCyber=socioCyberFactor,institutionPressure=socioUrbanPressure,institutionAward=awardHighwayRoute,institutionQuote=productionQuote;
 const institutionMaintenance=productionActiveMaintenance,institutionBuildAsset=buildProductionAsset,institutionRenderProduction=renderProductionResources;
@@ -92,7 +96,7 @@ productionAllocation=function(st){const assets=st.productionResources.assets.fil
 sectorExpansionSavings=function(st,operating){const base=institutionSavings(st,operating);return Math.min(operating,base+institutionOperatingSavings(st,Math.max(0,operating-base)));};
 socioCyberFactor=function(st){const base=institutionCyber(st);return base<1&&institutionRows(st,'TECH').some(r=>r.choice==='PORTABLE'&&r.status==='DONE')?Math.max(.6,base):base;};
 socioUrbanPressure=function(st,id){const base=institutionPressure(st,id);if(!institutionDB(st))return base;const relief=institutionRows(st,'DEPOP').some(r=>r.source===id&&r.status==='DONE'&&['BUS','SHARE'].includes(r.choice));return Math.min(30,base+(relief?0:Math.max(0,institutionCityChange(st,id))*.1));};
-awardHighwayRoute=function(from,to,bid){if([from,to].some(id=>institutionDB()?.parcels[id]?.use==='SOLD')){showToast('Parcela publike e itinerarit është shitur. Rikthe pronën përpara tenderimit.');return false;}return institutionAward(from,to,bid);};
+awardHighwayRoute=function(from,to,bid,favor,places){if([from,to].some(id=>institutionDB()?.parcels[id]?.use==='SOLD')){showToast('Parcela publike e itinerarit është shitur. Rikthe pronën përpara tenderimit.');return false;}return institutionAward(from,to,bid,favor,places);};
 productionQuote=function(st,sector,id,...args){return institutionQuote(st,sector,id,...args);};
 function institutionCohortScar(st,party){return institutionDB(st)?.cohorts[party]?.scar||0;}
 function institutionAdvisorReserved(st,name){return institutionRows(st,'HANDOFF').some(r=>r.choice==='ADVISER'&&r.status==='ACTIVE'&&cabinetIdentity(st.ministerPerformance.terms.find(t=>t.id===r.source)?.minister||'')===cabinetIdentity(name));}
