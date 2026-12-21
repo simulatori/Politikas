@@ -1,8 +1,16 @@
-# Republika — paketa v190
+# Republika — paketa v191
 
-Përditësuar më **20 dhjetor 2026**. Versioni i cache PWA **v190**.
+Përditësuar më **21 dhjetor 2026**. Versioni i cache PWA **v191**.
 
-Shpaketo ZIP-in në rrënjë të faqes dhe ruaj strukturën e dosjeve. Për ngarkim manual nga github-upload-v190, ngarko përmbajtjen e grupeve sipas radhës. Skedarët index.html dhe service-worker.js janë në grupin e fundit.
+Shpaketo ZIP-in në rrënjë të faqes dhe ruaj strukturën e dosjeve. Për ngarkim manual nga github-upload-v191, ngarko përmbajtjen e grupeve sipas radhës. Skedarët index.html dhe service-worker.js janë në grupin e fundit.
+
+Harta dhe transporti në v191
+
+Te Zhvillimi kërko një vendbanim me emër. Zmadho në 6× për rrjetin kryesor dhe në 11× për rrugët e banimit. Prek vijën e rrugës për një investim ose emrin për profilin. Për një trase të re zgjidh vizatimin dhe prek vendbanimet sipas radhës. Për të parë modelin 3D zgjidh projektin e financuar.
+
+Segmentet OSM dhe lidhjet me qendrat ngarkohen sipas zonës nga data/osm191. Publikoje dosjen të plotë bashkë me atlas-tile-index.js dhe settlement-sources.html. Baza rrugore dhe hekurudhore është © OpenStreetMap contributors, ODbL 1.0. Shih [burimet dhe licencat](settlement-sources.html#osm).
+
+Te Transporti dhe Flotat, miratimi i ligjit për operatorët i hap rrugën themelimit. Treni kërkon shina të mirëmbajtura, linjë në shërbim dhe mjete. Aeroporti nis me operim koncesionar. Pas kalimit në menaxhim publik dhe zgjerimit në nivelin 2, mund të financosh pistën, pajisjet tokësore dhe terminalin e mallrave. Flukset e aeroportit janë pjesë e totalit të transportit. Kalimi në operim publik, afatet, kapacitetet dhe kostot janë skenarë loje.
 
 Te Zhvillimi → Propozimet e komunave, kërko asfaltim ose shqyrto kërkesat që sjellin kryetarët. Pas shqyrtimit, miratimi dhe financimi janë vendime të veçanta. Shpenzimi regjistrohet me financimin.
 
