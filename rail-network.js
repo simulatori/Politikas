@@ -25,6 +25,7 @@ function railCheckPlan(st,plan,service){
     const ids=plan.stops;
     if(!Array.isArray(ids)||ids.length<2||ids.length>38||new Set(ids).size!==ids.length||ids.some(id=>!st.municipalities.some(m=>m.id===id)))throw Error('Zgjidh komuna të ndryshme për çdo stacion.');
     if(!Number.isSafeInteger(plan.euros)||plan.euros<=0||!Number.isSafeInteger(plan.weeks)||plan.weeks<=0||!Object.hasOwn(RAIL_SERVICES,service))throw Error('Kontrollo koston, javët dhe shërbimin.');
+    if(plan.places!==undefined&&(plan.ref!=='CUSTOM'||!Array.isArray(plan.places)||plan.places.length!==ids.length||plan.places.some((id,i)=>settlementPoints().get(id)?.city!==ids[i])))throw Error('Stacionet nuk përputhen me trasenë.');
     const expected=railBase(plan.ref,ids,plan.euros,plan.weeks);
     if(expected.euros!==plan.euros||expected.weeks!==plan.weeks||expected.stops.join()!==ids.join())throw Error('Referenca hekurudhore nuk përputhet.');
 }
@@ -39,7 +40,7 @@ function proposeRail(plan,service){
         railCheckPlan(state,plan,service);
         const rows=db.railLines??=[];
         if(rows.some(p=>p.status!=='CANCELLED'&&railPair(p)===railPair(plan)))throw Error('Këto dy komuna kanë një lidhje të hapur ose në shqyrtim.');
-        rows.push({id:'rail:'+rows.length,plan:railBase(plan.ref,plan.stops,plan.euros,plan.weeks),stops:[...plan.stops],service,
+        rows.push({id:'rail:'+rows.length,plan:{...railBase(plan.ref,plan.stops,plan.euros,plan.weeks),...(plan.places?{places:[...plan.places]}:{})},stops:[...plan.stops],service,
             status:'PROPOSED',proposed:state.turnCount,elapsed:0});
     });
 }

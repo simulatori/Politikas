@@ -577,7 +577,8 @@ const DEVELOPMENT_PROJECT_CATALOG = [
     { type: "ENVIRONMENT", name: "Mjedis dhe Menaxhim Mbeturinash", sectorId: "sec_env", icon: "♻️", costRangeM: [8, 35], weeksRange: [10, 20], sectorGain: 8, muniServGain: 8, devGain: 5, riskText: "Rezistenca lokale ndaj deponive." },
     { type: "GREEN_SPACE", name: "Hapësira të Gjelbra dhe Parqe Publike", sectorId: "sec_env", icon: "🌳", costRangeM: [1, 8], weeksRange: [4, 10], sectorGain: 5, muniServGain: 5, devGain: 5, riskText: "Projekt i simuluar; përfitimet nuk janë matje fizike mjedisore." },
     { type: "DIGITAL", name: "Digjitalizim i Shërbimeve Komunale", sectorId: "sec_tech", icon: "💻", costRangeM: [4, 20], weeksRange: [6, 14], sectorGain: 7, muniServGain: 10, devGain: 3, riskText: "Siguria kibernetike dhe trajnimi i stafit." },
-    { type: "AGRICULTURE", name: "Projekte Bujqësore dhe Ujitje", sectorId: "sec_agri", icon: "🌾", costRangeM: [6, 30], weeksRange: [8, 18], sectorGain: 7, muniEmpGain: 6, devGain: 5, riskText: "Kushtet klimatike dhe tregu." }
+    { type: "AGRICULTURE", name: "Projekte Bujqësore dhe Ujitje", sectorId: "sec_agri", icon: "🌾", costRangeM: [6, 30], weeksRange: [8, 18], sectorGain: 7, muniEmpGain: 6, devGain: 5, riskText: "Kushtet klimatike dhe tregu." },
+    {type:"URBAN",name:"Urbanizëm dhe objekte publike",sectorId:"sec_local",icon:"🏙️",costRangeM:[2,40],weeksRange:[6,24],sectorGain:4,muniServGain:5,devGain:4,riskText:"Lejet dhe infrastruktura përcjellëse."},
 ];
 
 const DEVELOPMENT_PROJECT_LEVELS = {
@@ -2051,6 +2052,7 @@ function migrateExistingEffects(st) {
 
 function validateLoadedState(st) {
     if(st?.developmentProjects?.some(p=>p?.roadPlan!==undefined))validateSettlementRoads(st);
+    if(st?.developmentProjects?.some(p=>p?.site!==undefined))validateAtlasSites(st);
     if(typeof validateGovernanceClarity==='function'&&st?.parties&&st?.governance)validateGovernanceClarity(st);
     validateProductionResources(st);
     validateGovernanceFields(st);
@@ -6921,6 +6923,7 @@ function openDevelopmentProjectModal(draftId) {
         document.getElementById('devProjCost').value=Number.isFinite(draft.costM)?draft.costM:'';
         document.getElementById('devProjWeeks').value=Number.isInteger(draft.weeksTotal)?draft.weeksTotal:'';
         if(draft.roadPlan)bindSettlementRoad(draft.roadPlan);
+        if(draft.site)bindAtlasForm(draft.site);
     }
     toggleModal("interactiveActionModal", true);
     updateDevProjectPreview();
@@ -7038,8 +7041,9 @@ function readDevelopmentProjectForm(forDraftCreation) {
     if(costM<cat.costRangeM[0] || costM>cat.costRangeM[1] || weeksTotal<cat.weeksRange[0] || weeksTotal>cat.weeksRange[1])throw Error('Kostoja dhe javët duhet të jenë brenda kufijve të llojit të zgjedhur, të shfaqur në përmbledhje.');
     const encoded=document.getElementById('devProjDraftId')?.dataset?.roadPlan;
     const roadPlan=draft?.roadPlan||(encoded?JSON.parse(encoded):undefined);
+    const site=readAtlasSite(draft,cat,muniId,costM,weeksTotal,forDraftCreation);
     if(roadPlan)checkSettlementRoad(roadPlan,muniId,cat.type,draft);
-    return {cat:cat,name:name,desc:(value('devProjDesc')||'').trim(),muniId:muniId,typeVal:cat.type,costM:costM,weeksTotal:weeksTotal,draft:draft,roadPlan};
+    return {cat:cat,name:name,desc:(value('devProjDesc')||'').trim(),muniId:muniId,typeVal:cat.type,costM:costM,weeksTotal:weeksTotal,draft:draft,roadPlan,site};
 }
 
 function createDevelopmentProject() {
@@ -7068,6 +7072,7 @@ function createDevelopmentProject() {
         status: "IN_PROGRESS", fundingCommitted:true, effectsApplied:false, createdWeek: state.turnCount, completedWeek: null,
         benefits: { sectorGain: cat.sectorGain, muniGains: developmentMunicipalGains(cat) }
     };
+    if(form.site)proj.site=form.site;
     if(form.roadPlan)proj.roadPlan=form.roadPlan;
     ensureProjectEffectComponents(proj,true);
     if(draft){Object.assign(draft,proj);draft.startedTurn=state.turnCount;}
@@ -7084,7 +7089,7 @@ function saveDevelopmentProjectAsDraft() {
     if (!assertGovernmentAuthority("Ruajtja e propozimit")) return;
     var form;try{validateCurrentIndicators(state,true);form=readDevelopmentProjectForm(true);}catch(error){showToast(error.message);return false;}
     var before=JSON.stringify(state),draft=form.draft;
-    if(!draft&&!form.roadPlan)draft=state.developmentProjects.find(function(p){return !p.roadPlan&&p.status==='PROPOSED' && p.name===form.name && p.type===form.typeVal && p.municipalityId===form.muniId;});
+    if(!draft&&!form.roadPlan&&!form.site)draft=state.developmentProjects.find(function(p){return !p.site&&!p.roadPlan&&p.status==='PROPOSED' && p.name===form.name && p.type===form.typeVal && p.municipalityId===form.muniId;});
     // The name-based reuse path must never adopt or stamp an old ambiguous draft.
     if(form.typeVal==='GREEN_SPACE' && draft && !validGreenSpaceDraftAuthorization(draft)){
         showToast('Drafti historik GREEN_SPACE kërkon shqyrtim të autorizuar.');return false;
@@ -7096,6 +7101,7 @@ function saveDevelopmentProjectAsDraft() {
         state.developmentProjects.unshift(draft);
     }
     Object.assign(draft,{name:form.name,desc:form.desc,type:form.typeVal,sectorId:form.cat.sectorId,municipalityId:form.muniId,costM:form.costM,weeksTotal:form.weeksTotal,weeksLeft:form.weeksTotal});
+    if(form.site)draft.site=form.site;
     if(form.roadPlan)draft.roadPlan=form.roadPlan;
     if(newDraft && form.typeVal==='GREEN_SPACE')draft.draftAuthorization={version:1,projectId:draft.id,municipalityId:draft.municipalityId,type:'GREEN_SPACE'};
     if(!saveGameAuto()){state=JSON.parse(before);showToast('Drafti nuk u ruajt. Provoni përsëri.');return false;}

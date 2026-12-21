@@ -19,7 +19,7 @@ function railButton(v){
 }
 function railLinks(rows){
     return rows.map(({view:v})=>{
-        const pts=v.p.stops.map(id=>MUNICIPALITY_SHAPES[id]);
+        const pts=v.p.plan.places?settlementTrace(v.p.plan.places):v.p.stops.map(id=>MUNICIPALITY_SHAPES[id]);
         const points=pts.map(a=>`${a.x},${a.y}`).join(' ');
         const text=catalogEscape(`Hekurudhë · ${v.title} · ${v.label} · ${v.progress}%`);
         return `<g class="road-link rail-link" data-rail="${v.p.id}" tabindex="0" role="button" aria-label="${text}" style="--phase:${v.color}">
@@ -110,6 +110,8 @@ function railPreview(){
     submit.disabled=true;
     try{
         const plan=railBase(ref,['Start','Via','Via2','End'].map(val).filter(Boolean),Number(val('Cost')),Number(val('Weeks')));
+        const places=document.getElementById('railCustom').places;
+        if(ref==='CUSTOM'&&places&&settlementTrace(places).map(p=>p.city).join()===plan.stops.join())plan.places=places;
         const service=val('Mode');
         railCheckPlan(state,plan,service);
         host.innerHTML=`${railStations(state,plan.stops)}<div class="mun-mayor"><b>${fleetMoney(plan.euros/1e9)}</b><b>${plan.weeks} javë</b></div>

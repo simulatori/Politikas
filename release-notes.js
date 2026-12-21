@@ -1,11 +1,16 @@
 /* Acknowledgement belongs to the browser, not a campaign/save or cache version. */
 (function(){
  'use strict';
- const release='2026-12-20-v190',key='republika:release-notes:'+release;
+ const release='2026-12-21-v191',key='republika:release-notes:'+release;
  const groups=[
   {
-    title:'Propozimet e komunave dhe inkasimi javor',
-    intro:'Te Zhvillimi mund të kërkosh asfaltim, të shqyrtosh propozimet e kryetarëve dhe të vendosësh për grantet.',
+    title:'Harta, stacionet dhe transporti',
+    intro:'Kërko vendbanimin ose zmadho hartën dhe prek një emër. Rrjeti ekzistues shfaqet nga 6×.',
+    items:['Prek një rrugë ekzistuese për punime. Për trase të reja zgjidh vizatimin dhe prek vendbanimet me radhë.','Për trenat kontrollo linjat në shërbim dhe financimin e mirëmbajtjes. Operatorët dhe tranzicioni i aeroportit gjenden te Transporti dhe Flotat.']
+  },
+  {
+    title:'Asfaltimi ndërkomunal dhe inkasimi javor',
+    intro:'Te Zhvillimi zgjidh 2–5 vendbanime në 1–3 komuna. Relievi ndikon në përzgjedhjen e trasesë, kosto dhe afat. Një grant përmirëson lidhshmërinë e të gjitha komunave pjesëmarrëse.',
     items:['Prano kërkesën për shqyrtim, refuzoje ose shtyje. Pas një jave mund ta miratosh grantin. Vetëm ndarja e fondeve e ngarkon buxhetin.','Te Shërbimet ose Zhvillimi aktivizo inkasimin javor. Programi ndihmon ATK-në të mbledhë një pjesë të tatimeve të humbura nga informaliteti. Shuma ndryshon me ekonominë dhe cilësinë e shërbimeve.']
   },
   {
