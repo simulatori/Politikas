@@ -7,8 +7,10 @@ function worksSnapshot(st){
   const done=g==='COMPLETED',blocked=developmentBlocked(rec);
   const opening=rec.opening;
   const stage=blocked?'blocked':opening&&opening.status!=='OPERATIONAL'?'other':done?'done':view&&view.phase!=='BUILDING'?'other':'active';
-  const ids=p.roadPlan?.ids||view?.r?.places,trace=ids?settlementTrace(ids):null;
-  rows.push({key,title:p.title||p.name||'Projekt publik',kind:p.roadPlan?.kind||source,area:p.roadPlan?[...new Set(trace.map(pt=>pt.city))]:rec.endpoints||[rec.municipalityId],
+  const ids=p.roadPlan?.ids||view?.r?.places||view?.p?.plan?.places||(p.site?[p.site.place]:null);
+  let trace=ids?settlementTrace(ids):null;
+  if(p.site?.xy)trace=Array.from({length:p.site.xy.length/2},(_,i)=>({city:p.municipalityId,x:p.site.xy[2*i]/100,y:p.site.xy[2*i+1]/100}));
+  rows.push({key,title:p.title||p.name||'Projekt publik',osm:!!p.site?.way,level:p.site?.level,kind:p.site?.kind==='Aeroport i ri'?'airport':p.site?.way?"LOCAL":p.site&&isStation(p.site.kind)?(p.site.kind===SITE_TYPES.TRANSPORT[0]?"trainStation":"busStation"):p.roadPlan?.kind||source,area:p.roadPlan?[...new Set(trace.map(pt=>pt.city))]:rec.endpoints||[rec.municipalityId],
    stage,trace,
    label:opening?commissioningStatusLabel(opening):view?.label||stateDevelopmentStatus(p),color:view?.color||(blocked?'#ff7373':stage==='other'?'#bac9df':done?'#57dfae':'#ffb554'),
    percent:Number.isFinite(p.progress)?clamp(p.progress,0,100):done?100:null,
@@ -23,6 +25,13 @@ function worksSnapshot(st){
   rows.push({key:'invest:'+b.id,title:b.legacy?terms.title:fdiBidderTitle(b),kind:'factory',area:[row.m?.id],
    stage:done?'done':reason?'blocked':'active',reason,
    label:done?'I realizuar':reason?'Pezulluar':'Në ndërtim',color:done?'#57dfae':reason?'#ff7373':'#ffb554',percent:done?100:weeks&&Number.isFinite(elapsed)?clamp(100*elapsed/weeks,0,100):null});
+ }
+ const airport=st.transportFleets?.airport;
+ if(airport){
+  const p=airport.project;
+  const ctx=typeof Path2D==='function'?document.createElement('canvas').getContext('2d'):null;
+  const mid=ctx&&Object.keys(MUNICIPALITY_SHAPES).find(id=>ctx.isPointInPath(new Path2D(MUNICIPALITY_SHAPES[id].path),BKPR_POINT.x,BKPR_POINT.y));
+  rows.push({key:'BKPR',title:'Aeroporti Adem Jashari',kind:'airport',facilities:(airport.completed||[]).map(a=>a.facility),facility:p?.facility,area:[mid],trace:[{...BKPR_POINT,city:mid}],level:p?.target||airport.level,stage:p?'active':'done',percent:p?100*p.elapsed/p.weeks:100,color:p?'#ffb554':'#57dfae',label:p?(AIRPORT_WORKS[p.facility]?.name||'Zgjerim'):airportStage(st)===5?'Operim publik':'Koncesion',cost:p?.costB??null});
  }
  return rows.sort((a,b)=>(a.percent===100)-(b.percent===100));
 }
@@ -151,7 +160,7 @@ function showWorks3D(key){
   if(r){
    const title=document.createElement('b');title.textContent=r.title;info.append(title);
    const desc=document.createElement('p');desc.style.color=r.color;
-   desc.textContent=[r.area.map(city).filter(Boolean).join(' – ')||'Pa komunë të caktuar',r.label,r.percent===null?'':Math.round(r.percent)+'%',Number.isFinite(r.cost)?enterpriseMoney(r.cost):''].filter(Boolean).join(' · ');info.append(desc);
+   desc.textContent=[r.trace?.[0]?.name||'',r.area.map(city).filter(Boolean).join(' – ')||'Pa komunë të caktuar',r.label,r.percent===null?'':Math.round(r.percent)+'%',Number.isFinite(r.cost)?enterpriseMoney(r.cost):''].filter(Boolean).join(' · ');info.append(desc);
    if(r.percent!==null){const bar=document.createElement('progress');bar.max=100;bar.value=r.percent;bar.style.accentColor=r.color;bar.setAttribute('aria-label','Ecuria e punimeve');info.append(bar);}
    if(r.reason)info.append(document.createTextNode(r.reason));
   }else info.textContent=all.length?'Ndrysho komunën ose zgjidh “Të gjitha” për të parë punimet.':'Nis një projekt për ta parë kantierin në këtë hartë.';
@@ -170,7 +179,31 @@ function showWorks3D(key){
   const ox=w/2+panX,oy=site?h*.57:h*.47+panY;
   const point=(x,y,z)=>[ox+(x*c-y*s)*scale,oy+((x*s+y*c)*v-z*u)*scale];
   hits=[];
-  if(site){drawWorksite(ctx,items[selected],point,c,s,v,u);return;}
+  if(site){
+   const row=items[selected],anchor=row.trace?.[0];
+   drawWorksite(ctx,row,point,c,s,v,u);
+   if(anchor){
+    // North-up locator uses the exact same projection and vertices as the 2D selection.
+    const size=Math.min(156,w*.32,h*.38),left=w-size-10,top=10;
+    const xs=row.trace.map(p=>p.x),ys=row.trace.map(p=>p.y);
+    const minX=Math.min(...xs),minY=Math.min(...ys),dx=Math.max(...xs)-minX,dy=Math.max(...ys)-minY,k=(size-20)/Math.max(dx,dy,38);
+    ctx.save();ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();ctx.fillStyle='#0e2134';ctx.fillRect(left,top,size,size);
+    ctx.translate(left+size/2,top+size/2);ctx.scale(k,k);ctx.translate(-minX-dx/2,-minY-dy/2);
+    for(const [id,path] of paths){ctx.fillStyle=row.area.includes(id)?'#36697b':'#233e52';ctx.fill(path);ctx.strokeStyle='#7590a0';ctx.lineWidth=.6/k;ctx.stroke(path);}
+    if(!row.nearby||row.nearby.tiles!==atlasTiles.size){
+     const lines=[];
+     for(const rows of atlasTiles.values())for(const [,kind,,xy] of rows){
+     if(Math.abs(xy[0]/100-minX-dx/2)>size/k||Math.abs(xy[1]/100-minY-dy/2)>size/k)continue;
+     lines.push([kind,new Path2D(wayTrace(xy))]);
+     }
+     row.nearby={tiles:atlasTiles.size,lines};
+    }
+    for(const [kind,path] of row.nearby.lines){ctx.strokeStyle=kind==='rail'?'#c4a2e4':'#748f99';ctx.lineWidth=.6/k;ctx.stroke(path);}
+    ctx.beginPath();row.trace.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=row.color;ctx.lineWidth=3/k;ctx.stroke();
+    ctx.fillStyle='#ffdc8b';ctx.beginPath();ctx.arc(anchor.x,anchor.y,4/k,0,Math.PI*2);ctx.fill();ctx.restore();
+   }
+   return;
+  }
   ctx.save();ctx.translate(ox,oy);ctx.transform(c*scale,s*v*scale,-s*scale,c*v*scale,0,0);ctx.translate(-280,-300);
   const project=items[selected];
   for(let level=3;level>=0;level--){
@@ -333,7 +366,75 @@ function drawWorksite(ctx,r,project,c,s,v,u){
  box(0,0,-.85,18,12,.8,'#466762',-5);
  box(0,0,-.05,18,12,.05,'#73996e',-4);
  for(const x of [-7.9,-6.55,-4,1,7,8.2])tree(x,-5.25,1.3+(x*x%1));
- if(r.kind==='BRIDGE'){
+ if(r.osm){
+  // Keep the surveyed bends. A minimum visual width keeps long segments legible.
+  const xs=r.trace.map(p=>p.x),ys=r.trace.map(p=>p.y);
+  const l=Math.min(...xs),t=Math.min(...ys),dx=Math.max(...xs)-l,dy=Math.max(...ys)-t;
+  const k=Math.min(15/(dx||.001),9/(dy||.001)),pts=r.trace.map(p=>[(p.x-l-dx/2)*k,(p.y-t-dy/2)*k]);
+  const distance=i=>Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  let length=0;for(let i=1;i<pts.length;i++)length+=distance(i);
+  let cursor=0;
+  const width=clamp(.013*k,.34,1.12);
+  for(let i=1;i<pts.length;i++){
+   const [x,y]=pts[i-1],[X,Y]=pts[i],d=distance(i);
+   if(!d)continue;
+   const vx=(X-x)/d,vy=(Y-y)/d;
+   const vtx=(along,side,h)=>[x+vx*along-vy*side,y+vy*along+vx*side,h];
+   function strip(from,to,side,w,z,color,order){
+    if(to>from)face([vtx(from,side-w,z),vtx(to,side-w,z),vtx(to,side+w,z),vtx(from,side+w,z)],color,0,order);
+   }
+   const laid=clamp(length*progress-cursor,0,d);
+   strip(-.05,d+.05,0,width*1.22,.05,sand,-2);
+   strip(0,d,0,width,.08,'#818581',-1);
+   strip(0,laid,0,width,.1,asphalt,0);
+   for(const side of [-1,1])strip(0,laid,width*.9*side,width*.024,.11,white,1);
+   for(let j=Math.floor(cursor);j<cursor+laid;j++)strip(Math.max(0,j-cursor),Math.min(laid,j+.52-cursor),0,width*.024,.12,white,1);
+   if(laid<d&&cursor<=length*progress)truck(x+vx*laid,y+vy*laid);
+   cursor+=d;
+  }
+ }else if(r.kind==='airport'){
+  const level=r.level||1;
+  const built=id=>r.facilities?.includes(id)?1:r.facility===id?progress:0;
+  const runway=15+3*built('runway');
+  box(0,3,0,runway,2,.09,asphalt,-2);
+  for(let x=-runway/2+.2;x<runway/2-.3;x++)box(x,3,.1,.52,.055,.01,white,-1);
+  for(const y of [2.12,3.88])for(let x=-runway/2;x<=runway/2;x+=.8)box(x,y,.1,.07,.07,.04,'#ffe5ac',0);
+  box(0,-.5,0,16,4,.08,steel,-1);
+  box(-3,-3,.1,7,2.4,1.6,'#39778e',1);box(-3,-3,1.7,7.5,2.7,.2,white,2);
+  for(let x=-6;x<=0;x+=1.2)box(x,-1.35,.1,.55,1.65,.9,'#b6c3ce',2);
+  box(6,-3,0,.6,.6,3.6,white,2);box(6,-3,3.6,1.35,1.35,.7,'#415976',3);
+  if(built('cargo'))box(-5,5,.05,5,1.6,1.5*built('cargo'),'#b7ada2',2);
+  if(built('equipment'))for(let j=0;j<3;j++)box(2+j*1.3,0,.1,.95,.55,.65*built('equipment'),yellow,2);
+  for(let i=2;i<=level;i++){const p=i===level&&!r.facility?progress:1;box(1.6+2*(i-2),-3,.1,1.95,2.4,1.6*p,i===2?'#38768a':'#a8a399',1);if(p>.85)box(1.6+2*(i-2),-3,1.7,2,2.65,.16,white,2);}
+ }else if(['trainStation','busStation'].includes(r.kind)){
+  const train=r.kind==='trainStation',n=r.level,len=7+1.8*n;
+  const foundation=clamp(progress*4,0,1),shell=clamp((progress-.2)*2.5,0,1);
+  box(0,-3,0,len*foundation,3,.2,sand,-2);
+  for(let j=0;j<n;j++){
+   const y=-.6+j*1.25,span=16*clamp(progress*2.6-.18*j,0,1),x=-8+span/2;
+   box(x,y,0,span,1.2,.08,train?'#999891':asphalt,-2);
+   if(train){
+    for(let k=0;k<span;k+=.5)box(k-8,y,.08,.12,.75,.05,'#69574b',-1);
+    for(const offset of [-.23,.23])box(x,y+offset,.13,span,.055,.07,steel,0);
+   }else for(let k=0;k<span;k+=2)box(k-8,y-.4,.08,.95,.06,0,white,-1);
+   if(progress>.55){
+    box(x,y+.52,.08,span,.32,.2,white,1);
+    for(let k=-6;k<=6;k+=3)box(k,y+.52,.28,.08,.08,1.05,steel,2);
+    if(progress>.75)box(0,y+.52,1.33,len*.85,.68,.09,'#3b6880',3);
+   }
+  }
+  if(shell){
+   const w=len*.62,h=shell*(n>=3?2.3:1.45);
+   box(0,-3,.2,w,2,h,'#45708a',2);
+   for(let i=0;i<=n+2;i++)box(-w/2+w*i/(n+2),-1.97,.2,.1,.13,h,white,3);
+   if(n>=2)box(-w/2-1,-3,.2,1.9,2,h*.7,'#bcc4c6',2);
+   if(n>=3)box(0,-3,.2+h/2,w+.15,2.2,.12,white,4);
+   if(n>=4)box(w/2+1,-3,.2,1.8,2,h*1.4,steel,3);
+   if(n===5&&progress>.85){box(0,1,2.6,1.1,7,.55,'#83afba',5);for(const y of [0,4])box(0,y,.1,.38,.38,2.5,white,4);}
+   if(progress>.8)box(0,-3,h+.2,w+.6,2.8,.15,white,5);
+  }
+  if(progress<.8)crane(-7,3);
+ }else if(r.kind==='BRIDGE'){
   box(0,0,0,11,12,.08,'#317e9a',-3);
   for(const x of [-7.25,7.25]){
    box(x,0,0,3.5,8,2.1,sand,-2);
@@ -379,7 +480,14 @@ function drawWorksite(ctx,r,project,c,s,v,u){
    }
   }else if(r.kind!=='highway'){
    for(const side of [-1,1])box(mid,side*(width/2-.12),.18,span,.075,0,white,-1);
-   if(r.kind==='REGIONAL')for(let x=-9;x< -9+span-.6;x+=1.1)box(x+.3,0,.18,.6,.08,0,white,-1);
+   for(const side of [-1,1]){
+    box(mid,side*(width/2+.2),.09,span,.38,.16,'#abb5b5',0);
+    if(progress>.8)for(let x=-8;x< -9+span;x+=4){
+     box(x,side*(width/2+.23),.25,.06,.06,1.55,steel,1);
+     box(x,side*(width/2+.02),1.8,.12,.47,.06,'#f9e2ad',2);
+    }
+   }
+   for(let x=-9;x< -9+span-.6;x+=1.1)box(x+.3,0,.18,.6,.08,0,white,-1);
   }else{
    for(const y of [-2.78,2.78])box(mid,y,.18,span,.075,0,white,-1);
    for(let x=-9;x< -9+span-.6;x+=1.1)for(const y of [-1.5,1.5])box(x+.3,y,.18,.6,.08,0,white,-1);

@@ -2719,8 +2719,25 @@ dialog .workspace-back,.modal-overlay .workspace-back{position:sticky;top:0;z-in
  .mun-dossier .atlas-action { flex-wrap:wrap; }
 }
 .atlas-plot svg { display:block; width:100%; max-height:550px; }
-.atlas-plot path { cursor:pointer; stroke:#91abbb; stroke-width:1px; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.atlas-plot path[data-area] { cursor:pointer; stroke:#91abbb; stroke-width:1px; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
 .atlas-plot path:hover { filter:brightness(1.35); }
+.site-network [data-way]:hover,.site-network [data-way]:focus {stroke:#fff;filter:drop-shadow(0 0 2px #79e1fa)}
+.site-labels [data-place]:is(:hover,:focus-visible){fill:#ffdc87!important;outline:none}
+.atlas-plot .road-link polyline{vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.atlas-plot .rail-link circle{scale:var(--atlas-size,1);transform-box:fill-box;transform-origin:center}
+#municipalAtlas .atlas-title{justify-content:flex-start}
+#municipalAtlas .atlas-title h2{margin-right:auto}
+#atlasSearch,#atlasPlacement,#atlasProfile select,#transportFleetsPanel .municipal-ask input:not([type=checkbox]),#transportFleetsPanel select{
+ background:#10263e;color:#eaf4ff;border:1px solid #43617d;max-width:100%;padding:10px;border-radius:8px;min-width:0;font-size:.89rem}
+#municipalAtlas #atlasPlacement,#municipalAtlas #atlasSearch{width:min(100%,255px)}
+#atlasSearch::placeholder{color:#b7c9da}
+#atlasInstruction{flex-basis:100%;color:#b3cfdf}
+#atlasProfile button{margin:4px 3px 4px 0;white-space:normal;max-width:100%}
+#atlasProfile p{line-height:1.5}
+#transportFleetsPanel .municipal-ask{align-items:center;gap:10px}
+#transportFleetsPanel .municipal-ask label{display:grid;gap:5px;font-size:.82rem}
+#transportFleetsPanel details summary{cursor:pointer;font-weight:700}
+@media(max-width:660px){#atlasSearch,#atlasPlacement{width:100%}#transportFleetsPanel .municipal-ask>*{max-width:100%}}
 .atlas-plot path.chosen { stroke:#ffe09a; stroke-width:2.5px; filter:brightness(1.15); }
 .atlas-labels { pointer-events:none; }
 .atlas-labels text { fill:white; stroke:#08162d; stroke-width:3px; paint-order:stroke; font:bold 14px Arial,sans-serif; text-anchor:middle; }

@@ -24,7 +24,7 @@
          Pas ndryshimit të logos/kodit, rrit CACHE_VERSION te service-worker.js.
          manifest.json është JSON: komentet/instruksionet mbahen këtu, jo brenda tij.
          Instalimi kërkon HTTPS në publikim; localhost punon për testim. -->
-    <link rel="stylesheet" href="style.css?v=84">
+    <link rel="stylesheet" href="style.css?v=85">
     <link rel="stylesheet" href="executive-desk.css?v=168">
     <link rel="stylesheet" href="political-life.css">
     <link rel="stylesheet" href="societal-dynamics.css?v=84">
@@ -53,7 +53,7 @@
 </head>
 <body>
 <dialog id="releaseNotesDialog" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesDescription">
- <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v190 · 20 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Harta e re dhe ndryshimet e fundit në lojë.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
+ <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v191 · 21 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Harta e re dhe ndryshimet e fundit në lojë.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
  <div class="release-notes-body"><p class="release-notes-hint">Hap kartelat për hollësitë.</p><div id="releaseNotesGroups"></div></div>
  <footer class="release-notes-footer"><p>Ky njoftim shfaqet vetëm një herë në këtë shfletues.</p><button type="button" id="releaseNotesContinue" data-release-notes-dismiss>E pashë · Vazhdo</button></footer>
 </dialog>
@@ -87,7 +87,7 @@
         
         <div class="start-footer">
             <span class="start-tag" data-legislature-label>Legjislatura XI</span>
-            <span class="start-tag">Loja v190</span>
+            <span class="start-tag">Loja v191</span>
         </div>
     </div>
     <div class="start-content start-auth-step" id="startAuthStep" hidden aria-labelledby="startAuthTitle">
@@ -154,7 +154,7 @@
         <button type="button" class="action-btn" onclick="document.getElementById('localBackupFile').click()">Ngarko kopjen JSON</button>
         <input type="file" id="localBackupFile" accept=".json,application/json" hidden onchange="importLocalGameBackup(this)">
         <section class="card" aria-labelledby="pwaUpdateTitle">
-            <p id="pwaVersion">Loja v190</p>
+            <p id="pwaVersion">Loja v191</p>
             <h3 id="pwaUpdateTitle">Versioni i lojës dhe përditësimet</h3>
             <p id="pwaUpdateStatus" role="status" aria-live="polite">Përditësimet kontrollohen kur hapet loja online. Ruajtjet lokale ruhen veçmas nga cache-i.</p>
             <button type="button" class="action-btn" onclick="window.republikaPWA?.check()">Kontrollo përditësimet</button>
@@ -251,7 +251,7 @@
             <div class="ks-crest">🇽🇰</div>
             <div class="brand-title">
                 <h1>REPUBLIKA</h1>
-                <span>v190</span>
+                <span>v191</span>
             </div>
         </div>
         
@@ -1080,7 +1080,10 @@
 <script src="municipal-cooperation.js" defer></script>
 <script src="state-development.js" defer></script>
 <script src="municipality-shapes.js" defer></script>
+<script src="atlas-tile-index.js" defer></script>
+<script src="atlas-sites.js" defer></script>
 <script src="settlement-data.js" defer></script>
+<script src="road-relief.js" defer></script>
 <script src="settlement-routes.js" defer></script>
 <script src="tender-court.js" defer></script>
 <script src="tender-oversight.js" defer></script>
@@ -1203,6 +1206,7 @@
 <script src="governance-fields.js" defer></script>
 <script src="production-resources.js" defer></script>
 <script src="production-economy.js" defer></script>
+<script src="transport-services.js" defer></script>
 <script src="transport-workspace.js" defer></script>
 <script src="history-quiz.js" defer></script>
 <script src="history-kosovo-questions.js" defer></script>

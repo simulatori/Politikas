@@ -2,7 +2,7 @@
    Keep CORE_ASSETS aligned with local script dependencies in index.html.
    Cache only this game's static shell. Never cache Auth, Firestore or user saves.
    The next version activates after all windows using the previous version close. */
-const CACHE_VERSION='v190';
+const CACHE_VERSION='v191';
 const CACHE_PREFIX='republika-shell:'+self.registration.scope+':';
 const CACHE_NAME=CACHE_PREFIX+CACHE_VERSION;
 const CORE_ASSETS=[
@@ -175,6 +175,7 @@ const CORE_ASSETS=[
     "./governance-fields.js",
     "./production-resources.js",
     "./production-economy.js",
+    "./transport-services.js",
     "./transport-workspace.js",
     "./history-quiz.js",
     "./production-grid.js",
@@ -205,7 +206,10 @@ const CORE_ASSETS=[
     "./municipal-cooperation.js",
     "./state-development.js",
     "./municipality-shapes.js",
+    "./atlas-tile-index.js",
+    "./atlas-sites.js",
     "./settlement-data.js",
+    "./road-relief.js",
     "./settlement-routes.js",
     "./settlement-planner.js",
     "./settlement-sources.html",
