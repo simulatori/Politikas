@@ -187,7 +187,7 @@ function processMunicipalDevelopmentWeek(){
     });
 }
 function municipal14Filter(st,filters){
-    return municipal14Records(st).filter(function(p){return (!filters.municipality || p.municipalityId===filters.municipality) && (!filters.sector || p.field===filters.sector) && (!filters.status || (filters.status==='BLOCKED'?p.status==='DELAYED'||p.status==='DEFERRED'||!!p.blockReason:p.status===filters.status));});
+    return municipal14Records(st).filter(function(p){return (!filters.municipality || municipalRoadCities(p).includes(filters.municipality)) && (!filters.sector || p.field===filters.sector) && (!filters.status || (filters.status==='BLOCKED'?p.status==='DELAYED'||p.status==='DEFERRED'||!!p.blockReason:p.status===filters.status));});
 }
 function municipal14Report(st){
     var projects=municipal14Records(st),counts={};Object.keys(MUNICIPAL_14_STATUS).forEach(function(k){counts[k]=projects.filter(function(p){return p.status===k;}).length;});
@@ -241,7 +241,7 @@ function municipalProfileData(st,id){
     const paid=annual.filter(r=>Number.isInteger(r.fundedTurn));
     const grantM=paid.reduce((n,r)=>n+(r.shares?.[id]??0)*1000,0);
     const agreementsM=strategyMunicipalFunding(st,id);
-    const projects=municipal14Records(st).filter(p=>p.municipalityId===id);
+    const projects=municipal14Records(st).filter(p=>municipalRoadCities(p).includes(id));
     const contracts=projects.filter(p=>p.fundingCommitted);
     const sum=field=>contracts.reduce((n,p)=>n+p[field],0);
     const seats=MUNICIPAL_SEATS_2025[id];
@@ -299,7 +299,12 @@ function applyMunicipal14Progress(p,target){
     var delta=target-p.appliedFraction;if(delta<=0)return;
     var prof=state.municipalityProfiles?.[p.municipalityId],m=state.municipalities.find(function(m){return m.id===p.municipalityId;});
     ensureProjectEffectComponents(p);
-    if(p.metricGain>0)processProjectEffect(p,'metric:'+p.metric,target,municipalMetricValid(prof,p.metric),function(d){prof[p.metric]=+clamp(prof[p.metric]+p.metricGain*d,1,10).toFixed(6);},'Mungon ose është e pavlefshme metrika '+p.metric+' në '+p.municipalityId+'.');
+    if(p.metricGain>0){
+        const profiles=municipalRoadCities(p).map(id=>state.municipalityProfiles?.[id]);
+        processProjectEffect(p,'metric:'+p.metric,target,profiles.every(v=>municipalMetricValid(v,p.metric)),function(d){
+            for(const v of profiles)v[p.metric]=+clamp(v[p.metric]+p.metricGain*d,1,10).toFixed(6);
+        },'Mungon ose është e pavlefshme metrika '+p.metric+' në '+p.municipalityId+'.');
+    }
     processProjectEffect(p,'satisfaction',target,!!prof,function(d){prof.citizenSatisfaction=+clamp((prof.citizenSatisfaction??50)+d,0,100).toFixed(6);},'Mungon profili komunal.');
     processProjectEffect(p,'relation',target,!!m,function(d){m.relationWithGov=+clamp((m.relationWithGov??60)+0.5*d,0,100).toFixed(6);},'Mungon komuna.');
     processProjectEffect(p,'localSupport',target,!!m && !!prof,function(d){if(!p.partyAIProject||p.partyAIProject===state.playerParty)adjustLocalPublicSupport(m,d,prof);},'Mungon komuna ose profili.');
@@ -311,7 +316,7 @@ function applyMunicipal14Progress(p,target){
 function municipal14Text(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 function municipal14Municipalities(st,filters){
     return st.municipalities.filter(function(m){
-        var prof=st.municipalityProfiles?.[m.id]||{},level=municipalMetricValid(prof,'development')?prof.development:null,projects=municipal14Records(st).filter(function(p){return p.municipalityId===m.id;});
+        var prof=st.municipalityProfiles?.[m.id]||{},level=municipalMetricValid(prof,'development')?prof.development:null,projects=municipal14Records(st).filter(function(p){return municipalRoadCities(p).includes(m.id);});
         var legacy=(m.projects||[]).concat((st.developmentProjects||[]).filter(function(p){return p.municipalityId===m.id;}));
         var legacyMatch=legacy.some(function(p){return filters.project==='ACTIVE'?['Në Ndërtim','IN_PROGRESS'].includes(p.status):filters.project==='COMPLETED'?['I Përfunduar','COMPLETED'].includes(p.status):filters.project==='PROPOSED'?p.status==='PROPOSED':filters.project==='BLOCKED'?p.status==='DELAYED':false;});
         var aliases=({m_drenasi:'Gllogoc Drenas',m_novoberda:'Novobërdë Novo Bërdë',m_skenderaj:'Skënderaj Skenderaj'})[m.id]||'';
@@ -338,7 +343,10 @@ function processMunicipalRequestsWeek(){
     });
     // One request per four game weeks, at most two open. Stable project flags prevent repeats after archiving/reloading.
     if(state.turnCount%4===0 && state.governmentFormed && canRequestMunicipalProposal(state)){
-        if(state.turnCount%8===4&&requestMunicipalAsphalt())return;
+        if(state.turnCount%8===4){
+            const [count,cities]=[[2,1],[3,2],[4,2],[5,3]][Math.floor(state.turnCount/8)%4];
+            if(requestMunicipalAsphalt(null,count,cities))return;
+        }
         createMunicipal14Request();
     }
 }

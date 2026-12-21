@@ -37,6 +37,7 @@ function atlasBind(host,selected,select){
     const plot=host.querySelector?.('.atlas-plot');
     if(!plot)return;
     const key=plot.dataset.map,c=atlasCamera(key),svg=plot.querySelector('svg'),tip=plot.querySelector('output');
+    const maxZoom=key==="development"?64:6;
     const controls=plot.querySelectorAll('[data-step]');
     let drag=null,frame=0,skipClick=false;
     function paint(){
@@ -44,12 +45,12 @@ function atlasBind(host,selected,select){
         svg.setAttribute('viewBox',atlasBounds(c));
         svg.style.touchAction=c.z>1?'none':'pan-y';
         svg.style.setProperty('--atlas-size',1/Math.sqrt(c.z));
-        for(const b of controls)b.disabled=Number(b.dataset.step)>0?c.z>=6:c.z<=1;
-        if(key==='development')atlasView().zoom=c.z>1;
+        for(const b of controls)b.disabled=Number(b.dataset.step)>0?c.z>=maxZoom:c.z<=1;
+        if(key==='development'){atlasView().zoom=c.z>1;paintAtlasSites(svg,c,host);}
     }
     function zoom(step,point){
         const old=c.z;
-        c.z=step?Math.min(6,Math.max(1,c.z*(step>0?1.5:1/1.5))):1;
+        c.z=step?Math.min(maxZoom,Math.max(1,c.z*(step>0?1.5:1/1.5))):1;
         const center=MUNICIPALITY_SHAPES[selected];
         if(!point&&old===1){c.x=center.x;c.y=center.y;}
         if(point){c.x+=(point.x-c.x)*(1-old/c.z);c.y+=(point.y-c.y)*(1-old/c.z);}
@@ -57,7 +58,7 @@ function atlasBind(host,selected,select){
     }
     for(const b of controls)b.onclick=()=>zoom(Number(b.dataset.step));
     function hint(event){
-        const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan]');
+        const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan],[data-place],[data-way],[data-site]');
         tip.hidden=!p||!!drag;
         if(!tip.hidden)tip.textContent=p.getAttribute('aria-label');
     }
@@ -86,10 +87,11 @@ function atlasBind(host,selected,select){
         if(drag?.id===event.pointerId)drag=null;
     };
     svg.onkeydown=event=>{
-        const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan]');
+        const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan],[data-place],[data-way],[data-site]');
         if(!p)return;
         if(['Enter',' '].includes(event.key)){
             event.preventDefault();
+            if(p.dataset.place||p.dataset.way||p.dataset.site)return inspectAtlasSite(p,host,event);
             if(p.dataset.plan)return openMappedRoad(p.dataset.plan);
             if(p.dataset.rail)return openRailDossier(p.dataset.rail);
             if(p.dataset.road)return openRoadDossier(p.dataset.road);
@@ -100,8 +102,9 @@ function atlasBind(host,selected,select){
         }
     };
     svg.onclick=event=>{
-        const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan]');
+        const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan],[data-place],[data-way],[data-site]');
         if(p&&!skipClick){
+            if(p.dataset.place||p.dataset.way||p.dataset.site)return inspectAtlasSite(p,host,event);
             if(p.dataset.plan)return openMappedRoad(p.dataset.plan);
             if(p.dataset.rail)openRailDossier(p.dataset.rail);
             else if(p.dataset.road)openRoadDossier(p.dataset.road);
@@ -326,22 +329,24 @@ function renderMunicipalAtlas(){
         const realized=investors&&row.investors.some(b=>b.status==='COMPLETED');
         const label=m.id===selected.m.id||labels.has(m.id)&&(view.zoom||Math.abs(target.x-shape.x)>80||Math.abs(target.y-shape.y)>24);
         const name=m.id==='m_mitrovica_j'?'Mitrovicë':m.name;
+        const seat=KOSOVO_SETTLEMENTS[m.id]?.find(([id])=>ATLAS_ACCESS[id]?.[0]===id);
+        const anchor=seat?settlementPoints().get(seat[0]):shape;
         
-        marks.push(`<g transform="translate(${shape.x} ${shape.y})">
-          ${label&&camera.labels?`<text y="${marker?23:4}">${e(name)}</text>`:''}
+        marks.push(`<g transform="translate(${anchor.x} ${anchor.y})">
+          ${label&&camera.labels?`<text data-place="${anchor.id}" role="button" style="pointer-events:auto;cursor:pointer" aria-label="${e(name)}" y="${marker?23:4}">${e(name)}</text>`:''}
           ${works?`<rect x="${investors?-14:-6}" y="-6" width="12" height="12" rx="2" fill="#ffd077"/>`:''}
           ${realized?`<g transform="translate(${works?9:0} 0)"><circle r="11" fill="#ff8c79"/><polygon fill="#17253c" points="-7,6 -7,-2 -2,-5 -2,-2 2,-5 2,-2 4,-2 4,-7 7,-7 7,6"/></g>`:investors?`<circle cx="${works?8:0}" cy="0" r="7" fill="#ff8c79"/>`:''}
         </g>`);
     }
     const legend=counts?['0','1','2','3+']:['1–3.9','4–5.9','6–7.9','8–10'];
-    host.innerHTML=`<div class="atlas-title" style="flex-wrap:wrap;gap:8px"><h2>Harta e zhvillimit</h2><button class="btn-top" type="button" onclick="openSettlementPlanner()">Vendbanimet · Planifiko rrugë</button><span>${rows.size} komuna · ${MONTHS_SQ[state.monthIndex]} ${state.year}</span>${works3DButton('','Harta 3D e punimeve')}</div>
+    host.innerHTML=`<div class="atlas-title" style="flex-wrap:wrap;gap:8px"><h2>Harta e zhvillimit</h2>${atlasSiteTools()}<span>${rows.size} komuna · ${MONTHS_SQ[state.monthIndex]} ${state.year}</span>${works3DButton('','Harta 3D e punimeve')}</div>
         <div class="atlas-tools"><div>${Object.entries(ATLAS_LAYERS).map(([key,label])=>`<button data-atlas-focus="${key}" aria-pressed="${key===view.layer}" onclick="atlasSelect(null,'${key}')">${label}</button>`).join('')}</div>
         <select aria-label="Zgjidh komunën" data-atlas-focus="city" onchange="atlasSelect(this.value)">${names.map(({m})=>`<option value="${m.id}" ${m.id===selected.m.id?'selected':''}>${e(m.name)}</option>`).join('')}</select></div>
         <div class="atlas-layout"><div class="atlas-canvas">
           <div class="atlas-legend"><strong>${ATLAS_LAYERS[view.layer]}</strong>${legend.map((label,i)=>`<span><i style="background:${ATLAS_COLORS[i]}"></i>${label}</span>`).join('')}</div>
           <button class="atlas-selected" onclick="revealWorkspaceTarget(document.getElementById('atlasProfile'))"><b>${e(selected.m.name)}</b><span>${ATLAS_LAYERS[view.layer]} · ${detail} ↓</span></button>
           ${atlasCanvas('development',ATLAS_LAYERS[view.layer],paths,marks,(camera.roads?highwayLinks(roads)+settlementRoadLinks(state):'')+(camera.rail?railLinks(rail):''))}
-          <div class="atlas-switches">${[['labels','Emrat'],['roads','Rrugët'],['rail','Hekurudha'],['works','Punime publike'],['investors','Investitor\u00eb t\u00eb huaj']].map(([id,title])=>`<label><input type="checkbox" data-overlay="${id}" ${camera[id]?'checked':''}>${title}</label>`).join('')}</div>
+          <small>Rrjeti ekzistues nga zmadhimi 6× · <a href="settlement-sources.html#osm" target="_blank" rel="noopener">&copy; OpenStreetMap · ODbL</a></small><div class="atlas-switches">${[['labels','Emrat'],['roads','Rrugët'],['rail','Hekurudha'],['works','Punime publike'],['investors','Investitor\u00eb t\u00eb huaj']].map(([id,title])=>`<label><input type="checkbox" data-overlay="${id}" ${camera[id]?'checked':''}>${title}</label>`).join('')}</div>
           <small>Shenjat tregojnë komunën e projektit. Treguesit vijnë nga loja.</small>
           ${rail.length?`<details><summary>Hekurudha \u00b7 ${rail.length} linja</summary>${rail.map(r=>railButton(r.view)).join('')}</details>`:''}
           ${(roads.length&&camera.roads||rail.length&&camera.rail)?`<div class="road-key"><span>Punime</span><span>Pranim</span><span>Në shërbim</span><span>Pengesë</span></div><small>Vijat lidhin komunat skematikisht. Përqindja tregon punimet fizike.</small>`:''}
@@ -350,6 +355,7 @@ function renderMunicipalAtlas(){
         ${unplaced.projects.length||unplaced.investors.length?`<details><summary>Pa komunë të caktuar · ${unplaced.projects.length} projekte publike · ${unplaced.investors.length} investime të huaja</summary>${unplaced.investors.map(atlasInvestorMarkup).join('')}${unplaced.projects.map(({project:p})=>`<p>${e(p.title||p.name||'Projekt publik')} · ${e(stateDevelopmentStatus(p))}</p>`).join('')}</details>`:''}
         ${ATLAS_SOURCE}`;
     atlasBind(host,selected.m.id,atlasSelect);
+    bindAtlasSiteTools(host);
     for(const input of host.querySelectorAll?.('[data-overlay]')||[])input.onchange=()=>{
         camera[input.dataset.overlay]=input.checked;renderMunicipalAtlas();
         host.querySelector('[data-overlay="'+input.dataset.overlay+'"]').focus({preventScroll:true});
