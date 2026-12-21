@@ -1,0 +1,1 @@
+atlasAccess.set("m_mamusha",{"1322":[22603,39601]});
