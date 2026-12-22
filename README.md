@@ -1,10 +1,22 @@
-# Republika — paketa v191
+# Republika — paketa v195
 
-Përditësuar më **21 dhjetor 2026**. Versioni i cache PWA **v191**.
+Përditësuar më **22 dhjetor 2026**. Versioni i cache PWA **v195**.
 
-Shpaketo ZIP-in në rrënjë të faqes dhe ruaj strukturën e dosjeve. Për ngarkim manual nga github-upload-v191, ngarko përmbajtjen e grupeve sipas radhës. Skedarët index.html dhe service-worker.js janë në grupin e fundit.
+Shpaketo ZIP-in në rrënjë të faqes dhe ruaj strukturën e dosjeve. Për ngarkim manual nga github-upload-v195, ngarko përmbajtjen e grupeve sipas radhës. Skedarët index.html dhe service-worker.js janë në grupin e fundit.
 
-Harta dhe transporti në v191
+## Harta në telefon në v195
+
+Zmadho hartën dhe lëvize me gisht. Rrugët dhe emrat e zonës së re rifreskohen kur e lëshon hartën.
+
+## Punimet 3D në v194
+
+Hap hartën e Zhvillimit dhe një projekt me trase. Në kantier zgjidh Udhëto ose lëvize treguesin e distancës. Shërbeje paketën me HTTP ose HTTPS, duke ruajtur edhe skedarët .bin në assets dhe data/context194. Burimet dhe licencat gjenden te settlement-sources.html.
+
+## Ligjet dhe financimi në v193
+
+Te Qeveria → Zbatimi i Ligjeve ndiq të hyrat, shpenzimet dhe kërkesat e pambuluara. Te sektorët krahaso kompanitë para se ta konfirmosh ndërtimin. Kur pagesa prek ndarjet e tjera, kontrollo gjendjen e arkës para konfirmimit. Kostot, normat, kapacitetet dhe ofertuesit janë parametra simulimi.
+
+## Harta dhe transporti
 
 Te Zhvillimi kërko një vendbanim me emër. Zmadho në 6× për rrjetin kryesor dhe në 11× për rrugët e banimit. Prek vijën e rrugës për një investim ose emrin për profilin. Për një trase të re zgjidh vizatimin dhe prek vendbanimet sipas radhës. Për të parë modelin 3D zgjidh projektin e financuar.
 

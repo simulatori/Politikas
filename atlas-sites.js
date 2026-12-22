@@ -212,7 +212,19 @@ function bindAtlasSiteTools(host){
   const current=host.querySelector('#atlasPlacement');if(current)current.value=select.value;
  };
 }
+const atlasWayBounds=new WeakMap();
+function atlasRoadBounds(xy){
+ let box=atlasWayBounds.get(xy);
+ if(!box){
+  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+  for(let i=0;i<xy.length;i+=2){l=Math.min(l,xy[i]);r=Math.max(r,xy[i]);t=Math.min(t,xy[i+1]);b=Math.max(b,xy[i+1]);}
+  box={l:l/100,r:r/100,t:t/100,b:b/100};
+  atlasWayBounds.set(xy,box);
+ }
+ return box;
+}
 function paintAtlasSites(svg,c,host){
+ if(svg.classList?.contains('atlas-moving'))return;
  if(!svg.querySelector||!svg.getScreenCTM)return;
  const scale=svg.getScreenCTM()?.a;if(!scale)return;
  const far=c.z<2.9,visible=(x,y)=>Math.abs(x-c.x)<282/c.z&&Math.abs(y-c.y)<303/c.z;
@@ -254,9 +266,8 @@ function paintAtlasSites(svg,c,host){
    const rail=kind==='rail',minor=/residential|living_street/.test(kind);
    if(visited.has(key)||(rail?!c.rail:!c.roads)||minor&&c.z<11)continue;
    visited.add(key);
-   let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
-   for(let i=0;i<xy.length;i+=2){l=Math.min(l,xy[i]);r=Math.max(r,xy[i]);t=Math.min(t,xy[i+1]);b=Math.max(b,xy[i+1]);}
-   if(l/100>c.x+280/c.z||r/100<c.x-280/c.z||t/100>c.y+300/c.z||b/100<c.y-300/c.z)continue;
+   const {l,r,t,b}=atlasRoadBounds(xy);
+   if(l>c.x+280/c.z||r<c.x-280/c.z||t>c.y+300/c.z||b<c.y-300/c.z)continue;
    ways.push('<path d="'+wayTrace(xy)+'" fill="none" stroke="'+(rail?'#d1b8f0':minor?'#aac1c6':'#ffe1a6')+'" stroke-width="'+(rail?2.4:minor?1.2:2)/scale+'" '+(rail?'stroke-dasharray="'+4/scale+' '+2/scale+'"':'data-way="'+key+'" style="cursor:pointer"')+' aria-label="'+e(name||kind)+' · OSM"/>');
   }
  }

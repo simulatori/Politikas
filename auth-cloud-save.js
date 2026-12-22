@@ -48,8 +48,9 @@ export function initAuthCloudSave(sdk, game, root = document) {
             startLoad.hidden = !user || !cloudJSON;
             startLoad.disabled = busy || checking;
             startAccount.textContent = user ? 'I identifikuar: ' + account.textContent : '';
-            el('startGuestBtn').hidden = false;
-            el('startGuestBtn').disabled = false;
+            if(el('landingIdentity'))el('landingIdentity').textContent=user?account.textContent:'Hyr në llogari';
+            el('startGuestBtn').hidden = !!user;
+            el('startGuestBtn').disabled = signingIn || busy;
         }
     }
     function errorMessage(error) {
@@ -74,7 +75,7 @@ export function initAuthCloudSave(sdk, game, root = document) {
     }
     login.addEventListener('click', () => signIn(false));
     if (startLogin) {
-        startLogin.addEventListener('click', () => signIn(true));
+        startLogin.addEventListener('click', () => signIn(window.republikaLandingIntent!=='account'));
         startContinue.addEventListener('click', () => {
             if (!user || busy || checking) return;
             continueAfterLogin = false;
