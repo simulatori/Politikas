@@ -42,6 +42,7 @@ function atlasBind(host,selected,select){
     let drag=null,frame=0,skipClick=false;
     function paint(){
         frame=0;
+        if(!svg.isConnected)return;
         svg.setAttribute('viewBox',atlasBounds(c));
         svg.style.touchAction=c.z>1?'none':'pan-y';
         svg.style.setProperty('--atlas-size',1/Math.sqrt(c.z));
@@ -70,21 +71,37 @@ function atlasBind(host,selected,select){
         zoom(event.deltaY<0?1:-1,new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse()));
     };
     svg.onpointerdown=event=>{
+        if(!event.isPrimary||event.button!==0)return;
         skipClick=false;
-        if(!event.isPrimary||event.button!==0||c.z===1)return;
+        if(c.z===1)return;
         drag={id:event.pointerId,x:event.clientX,y:event.clientY,cx:c.x,cy:c.y,scale:svg.getScreenCTM().a};
     };
     svg.onpointermove=event=>{
         if(!drag||event.pointerId!==drag.id)return;
         const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
         if(!skipClick&&Math.hypot(dx,dy)<5)return;
-        if(!skipClick)svg.setPointerCapture(event.pointerId);
+        if(!skipClick){
+            svg.setPointerCapture(event.pointerId);
+            svg.classList.add('atlas-moving');
+        }
         skipClick=true;tip.hidden=true;
         c.x=drag.cx-dx/drag.scale;c.y=drag.cy-dy/drag.scale;
-        if(!frame)frame=requestAnimationFrame(paint);
+        // Only move the viewport. OSM paths and labels are settled on release.
+        if(!frame)frame=requestAnimationFrame(()=>{
+            frame=0;
+            if(svg.isConnected)svg.setAttribute('viewBox',atlasBounds(c));
+        });
     };
     svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=event=>{
-        if(drag?.id===event.pointerId)drag=null;
+        if(drag?.id!==event.pointerId)return;
+        // Touch starts with implicit capture on a child path or label. Its
+        // lostpointercapture bubbles when the parent SVG takes ownership.
+        if(event.type==='lostpointercapture'&&event.target!==svg)return;
+        drag=null;
+        if(!skipClick)return;
+        svg.classList.remove('atlas-moving');
+        if(frame)cancelAnimationFrame(frame);
+        paint();
     };
     svg.onkeydown=event=>{
         const p=event.target.closest('[data-area],[data-road],[data-rail],[data-plan],[data-place],[data-way],[data-site]');
@@ -291,13 +308,14 @@ function works3DButton(key='',label='Shiko në 3D'){
 }
 let worksLoader;
 async function openWorks3D(key=''){
-    if(!worksLoader)worksLoader=new Promise((resolve,reject)=>{
+    if(!worksLoader)worksLoader=Promise.all(['works-terrain','works-3d'].map(file=>new Promise((resolve,reject)=>{
+        if(file==='works-terrain'?typeof workTerrainViewer==='function':typeof showWorks3D==='function'){resolve();return;}
         const script=document.createElement('script');
-        script.src='works-3d.js';
-        script.onload=()=>typeof showWorks3D==='function'?resolve():reject();
+        script.src=file+'.js';
+        script.onload=resolve;
         script.onerror=reject;
         document.head.appendChild(script);
-    });
+    })));
     try{await worksLoader;showWorks3D(key);}
     catch(error){worksLoader=null;console.error(error);showToast('Pamja 3D nuk u hap. Provo përsëri.');}
 }

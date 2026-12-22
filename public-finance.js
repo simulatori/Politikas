@@ -348,7 +348,7 @@ function fiscalAdjustMinistry(idx,value,afterChange){
     if(!m || !Number.isFinite(n) || n<0 || n>1200 || n===m.budget)return false;
     var imf=typeof activeIMFPackage==='function'?activeIMFPackage(state):null;if(imf&&imf.ceilings[m.id]!==undefined&&n>m.budget){showToast('FMN ndalon rritjen e kesaj ndarjeje gjate austeritetit.');return false;}
     var b=fiscalBudgetForYear(state.year),total=calculatePlannedMinistriesBudget()+(n-m.budget)/1000,sectorQualityB=typeof sectorManagementAnnualPublicCost==='function'?sectorManagementAnnualPublicCost(state):0;
-    if(b?.status==='APPROVED' && total>fiscalMinistryEnvelope(state)+.000001){showToast('Ndarja kalon buxhetin ministror dhe suficitin e bartur.');return false;}
+    if(b?.status==='APPROVED' && n>m.budget && total>fiscalMinistryEnvelope(state)+.000001 && typeof window!=='undefined' && typeof window.confirm==='function' && !window.confirm('Kjo ndarje e tejkalon planin vjetor. Pagesat e tjera mund të mbeten pa mbulim. Vazhdo me ndryshimin?'))return false;
     return fiscalCommit(function(){m.budget=n;if(typeof afterChange==='function')afterChange();state.plannedExpenses=fiscalRound(total+sectorQualityB+fiscalCapitalShift(state)+(b?.capitalB||0)+(b?.interestB||0)+veteransAnnualCost(state)+northAnnualCost(state)+generalStrikeAnnualCost(state)+laborSubsidyWeekly(state)*FISCAL_WEEKS+highwayWeeklyCost(state)*FISCAL_WEEKS+sovereignWeeklyCost(state)*FISCAL_WEEKS-rtkAnnualSavings(state)+sectorExpansionAnnualNet(state));state.historyLog.unshift(state.year+' [Financat]: Plani i '+m.name+' u ndryshua në €'+n+'M. Pagesat kryhen gjatë javëve; ndryshimi i planit nuk krijon para.');});
 }
 function fiscalAllocationForm(){
