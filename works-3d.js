@@ -1,4 +1,4 @@
-// Read-only orthographic viewer. Coordinates on the atlas are municipal anchors.
+// Atlas overview, georeferenced worksites and legacy models without coordinates.
 function worksSnapshot(st){
  const rows=[];
  for(const rec of stateDevelopmentRecords(st)){
@@ -10,7 +10,9 @@ function worksSnapshot(st){
   const ids=p.roadPlan?.ids||view?.r?.places||view?.p?.plan?.places||(p.site?[p.site.place]:null);
   let trace=ids?settlementTrace(ids):null;
   if(p.site?.xy)trace=Array.from({length:p.site.xy.length/2},(_,i)=>({city:p.municipalityId,x:p.site.xy[2*i]/100,y:p.site.xy[2*i+1]/100}));
-  rows.push({key,title:p.title||p.name||'Projekt publik',osm:!!p.site?.way,level:p.site?.level,kind:p.site?.kind==='Aeroport i ri'?'airport':p.site?.way?"LOCAL":p.site&&isStation(p.site.kind)?(p.site.kind===SITE_TYPES.TRANSPORT[0]?"trainStation":"busStation"):p.roadPlan?.kind||source,area:p.roadPlan?[...new Set(trace.map(pt=>pt.city))]:rec.endpoints||[rec.municipalityId],
+  const schematic=!trace&&['highway','rail'].includes(source);
+  if(schematic)trace=rec.endpoints?.map(id=>({...MUNICIPALITY_SHAPES[id],city:id,name:st.municipalities.find(m=>m.id===id)?.name})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  rows.push({key,schematic,way:p.site?.way,title:p.title||p.name||'Projekt publik',osm:!!p.site?.way,level:p.site?.level,kind:p.site?.kind==='Aeroport i ri'?'airport':p.site?.way?"LOCAL":p.site&&isStation(p.site.kind)?(p.site.kind===SITE_TYPES.TRANSPORT[0]?"trainStation":"busStation"):p.roadPlan?.kind||source,area:p.roadPlan?[...new Set(trace.map(pt=>pt.city))]:rec.endpoints||[rec.municipalityId],
    stage,trace,
    label:opening?commissioningStatusLabel(opening):view?.label||stateDevelopmentStatus(p),color:view?.color||(blocked?'#ff7373':stage==='other'?'#bac9df':done?'#57dfae':'#ffb554'),
    percent:Number.isFinite(p.progress)?clamp(p.progress,0,100):done?100:null,
@@ -73,6 +75,12 @@ function showWorks3D(key){
  #works3d small{color:#aec5db;line-height:1.5}
  #works3d progress{width:100%;height:9px;display:block;margin:6px 0}
  @media(max-width:660px){#works3d select{order:3;flex-basis:100%}#works3d canvas{height:45dvh}#works3d :is(header,footer,.w-bar){padding:9px}}
+ #works3d .w-route{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 14px;background:#102135}
+ #works3d .w-route[hidden],#works3d .w-route [hidden]{display:none}
+ #works3d .w-route input{flex:1;min-width:90px;accent-color:#73dac4;cursor:pointer}
+ #works3d .w-route button{padding:6px 10px;min-height:36px}
+ #works3d .w-route output{font-size:12px;color:#bde4ee;font-variant-numeric:tabular-nums}
+ @media(max-width:740px){#works3d .w-route output{flex-basis:100%}#works3d .w-route{gap:4px;padding:6px 10px}#works3d .w-route button{font-size:12px;padding:5px 8px;flex:auto}#works3d .w-route input{order:1;flex-basis:100%}#works3d .w-route output{order:2}#works3d .w-camera button{min-width:32px;padding:5px}}
  </style>
  <header><h2 id="worksHeading">Punimet në 3D</h2><button data-close>Mbyll ×</button></header>
  <div class="w-bar"><button data-mode="map">Harta</button><button data-mode="site">Kantieri</button><select aria-label="Zgjidh projektin"></select></div>
@@ -80,6 +88,7 @@ function showWorks3D(key){
  <div class="w-stage"><canvas tabindex="0" aria-label="Pamja 3D. Rrotullo me shigjeta, lëviz hartën me Shift dhe shigjeta. Zmadho me plus ose minus."></canvas>
  <div class="w-tools" role="group" aria-label="Veprimi gjatë tërheqjes"><button data-drag="move" aria-pressed="true">Zhvendos</button><button data-drag="rotate" aria-pressed="false">Rrotullo</button></div>
  <div class="w-camera"><button data-cam="left" aria-label="Rrotullo majtas">↶</button><button data-cam="right" aria-label="Rrotullo djathtas">↷</button><button data-cam="out" aria-label="Zvogëlo">−</button><button data-cam="in" aria-label="Zmadho">+</button><button data-cam="reset">Rikthe</button></div></div>
+ <div class="w-route" hidden><button data-travel aria-pressed="false">▶ Udhëto</button><button data-overview>Tërë traseja</button><input type="range" min="0" max="1000" data-distance aria-label="Pozicioni përgjatë trasesë"><button data-progress>Te punimet</button><output data-position></output></div>
  <footer><div aria-live="polite"></div><small></small></footer>`;
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),ctx=canvas.getContext('2d'),select=find('select');
  const list=document.createElement('section');
@@ -149,11 +158,83 @@ function showWorks3D(key){
   list.hidden=false;list.scrollTop=0;close.focus({preventScroll:true});
  }
  dialog.oncancel=e=>{if(!list.hidden){e.preventDefault();dismissList();canvas.focus();}};
- function reset(){yaw=site?-.58:0;pitch=site?.55:.91;zoom=1;panX=panY=0;pointers.clear();paint();}
+ const routeBar=find('.w-route'),slider=find('[data-distance]'),status=find('[data-position]');
+ let terrain,route,focus,distance,chain=0,pickView;
+ const isGeo=()=>site&&route;
+ const play=find('[data-travel]');
+ let tour=0;
+ function stopTour(){
+  cancelAnimationFrame(tour);tour=0;
+  play.setAttribute('aria-pressed','false');play.textContent='▶ Udhëto';
+ }
+ play.onclick=()=>{
+  if(tour){stopTour();return;}
+  routePosition(chain>=route.length?0:chain);
+  play.setAttribute('aria-pressed','true');play.textContent='Ⅱ Pauzë';
+  let last=performance.now();
+  function fly(t){
+   if(!dialog.open||!isGeo()){stopTour();return;}
+   if(t-last>32){
+    const dt=Math.min(t-last,180)/1000;last=t;
+    chain=Math.min(route.length,chain+dt*clamp(route.length/35,12,66));
+    focus=route.at(chain);
+    const a=route.at(Math.max(0,chain-12)),b=route.at(Math.min(route.length,chain+25));
+    const delta=-Math.atan2(b.y-a.y,b.x-a.x)-1.25-yaw;
+    yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*3);
+    slider.value=chain*1000/route.length;paint();
+    if(chain===route.length){stopTour();return;}
+   }
+   tour=requestAnimationFrame(fly);
+  }
+  tour=requestAnimationFrame(fly);
+ };
+ function routePosition(m,overview=false){
+  stopTour();
+  const r=items[selected];
+  chain=clamp(m,0,route.length);
+  focus=overview?route:route.at(chain);
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  distance=overview?Math.max(80,route.radius*3.4*Math.max(1,height/width)):
+    route.length?r.kind==='highway'?180:99:r.kind==='airport'?840:188;
+  yaw=overview?0:route.length?-focus.angle-1.04:-.58;
+  pitch=overview?1.14:.775;
+  slider.value=route.length?1000*chain/route.length:0;
+  zoom=1;panX=panY=0;pointers.clear();paint();
+ }
+ function reset(){
+  if(isGeo()){
+   routePosition(route.length*clamp((items[selected].percent??50)/100,.085,.915));return;
+  }
+  yaw=site?-.58:0;pitch=site?.55:.91;zoom=1;panX=panY=0;pointers.clear();paint();
+ }
+ slider.oninput=()=>routePosition(route.length*Number(slider.value)/1000);
+ find('[data-overview]').onclick=()=>routePosition(chain,true);
+ find('[data-progress]').onclick=()=>routePosition(route.length*(items[selected].percent??0)/100);
+ function drawLocation(w,h,c,s,u,v,moving){
+  const d=distance/zoom,f=h*1.16;
+  const a=-panX*d/f,b=-panY*d/f/v;
+  const x=focus.x+(a*c+b*s)/WORK_METRES,y=focus.y+(b*c-a*s)/WORK_METRES;
+  if(!terrain)terrain=workTerrainViewer(paint);
+  pickView={x,y,d,f,w,h,c,s,u,v,chain,moving};
+  const message=terrain.draw(ctx,items[selected],route,pickView);
+  const km=n=>(n/1000).toFixed(2);
+  const lon=(x+6093.258229465326)/304.87993518475554,lat=(17931.484226270088-y)/414.24810132431236;
+  const caption=(route.length?km(chain)+' / '+km(route.length)+' km · ':'')+message;
+  if(status.textContent!==caption)status.textContent=caption;
+  if(moving)return;
+  canvas.title=route.length?'Prek trasenë për t’u afruar te ai segment.':'';
+  status.title=lat.toFixed(5)+'° N · '+lon.toFixed(5)+'° E';
+ }
+
  function update(){
+  stopTour();
   const r=items[selected],info=find('footer div');
   select.selectedIndex=selected;
-  find('.w-tools').hidden=site;
+  pickView=null;canvas.title='';
+  route=site&&r?.trace?.length?workAlignment(r.trace):null;
+  routeBar.hidden=!route;
+  for(const el of routeBar.querySelectorAll('input,button'))el.hidden=!route?.length;
+  find('.w-tools').hidden=site&&!route;
   find('.w-filters').hidden=site||!all.length;
   for(const b of dialog.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String((b.dataset.mode==='site')===site));
   info.replaceChildren();
@@ -164,15 +245,22 @@ function showWorks3D(key){
    if(r.percent!==null){const bar=document.createElement('progress');bar.max=100;bar.value=r.percent;bar.style.accentColor=r.color;bar.setAttribute('aria-label','Ecuria e punimeve');info.append(bar);}
    if(r.reason)info.append(document.createTextNode(r.reason));
   }else info.textContent=all.length?'Ndrysho komunën ose zgjidh “Të gjitha” për të parë punimet.':'Nis një projekt për ta parë kantierin në këtë hartë.';
-  find('footer small').textContent=site?'Model ilustrues sipas progresit të lojës. Tërhiq për ta rrotulluar.':'Prek një pikë për të parë punimet. Numri tregon sa projekte ka në komunë. Linjat mes komunave janë skematike.';
+  find('footer small').textContent=route?(r.schematic?'Trase skematike ndërmjet qendrave komunale.':r.osm?'Trase ekzistuese nga OpenStreetMap.':route.length?'Trase e planifikuar në simulim.':'Model orientues në pikën e projektit.')+' Reliev Mapzen · © OpenStreetMap. Lartësitë e objekteve dhe bimësia janë ilustruese.':site?'Ky projekt nuk ka koordinata të ruajtura. Model ilustrues sipas progresit të lojës.':'Prek një pikë për të parë punimet. Numri tregon sa projekte ka në komunë. Linjat mes komunave janë skematike.';
   reset();
  }
  function paint(){if(!frame)frame=requestAnimationFrame(draw);}
  function draw(){
   frame=0;if(!dialog.open)return;
-  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
-  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  const moving=Array.from(pointers.values()).some(p=>p.touch&&p.moved);
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,moving?1:2);
+  if(!w||!h)return;
+  const width=Math.floor(w*dpr),height=Math.floor(h*dpr);
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  ctx.lineCap='butt';ctx.lineJoin='miter';
   const c=Math.cos(yaw),s=Math.sin(yaw),v=Math.sin(pitch),u=Math.cos(pitch);
+  if(isGeo()){drawLocation(w,h,c,s,u,v,moving);return;}
   const scale=zoom*(site?Math.min(w/24,h/20):Math.min(w/730,h/(700*v+50)));
   panX=clamp(panX,-scale*280,scale*280);
   panY=clamp(panY,-scale*300*v,scale*300*v);
@@ -180,28 +268,7 @@ function showWorks3D(key){
   const point=(x,y,z)=>[ox+(x*c-y*s)*scale,oy+((x*s+y*c)*v-z*u)*scale];
   hits=[];
   if(site){
-   const row=items[selected],anchor=row.trace?.[0];
-   drawWorksite(ctx,row,point,c,s,v,u);
-   if(anchor){
-    // North-up locator uses the exact same projection and vertices as the 2D selection.
-    const size=Math.min(156,w*.32,h*.38),left=w-size-10,top=10;
-    const xs=row.trace.map(p=>p.x),ys=row.trace.map(p=>p.y);
-    const minX=Math.min(...xs),minY=Math.min(...ys),dx=Math.max(...xs)-minX,dy=Math.max(...ys)-minY,k=(size-20)/Math.max(dx,dy,38);
-    ctx.save();ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();ctx.fillStyle='#0e2134';ctx.fillRect(left,top,size,size);
-    ctx.translate(left+size/2,top+size/2);ctx.scale(k,k);ctx.translate(-minX-dx/2,-minY-dy/2);
-    for(const [id,path] of paths){ctx.fillStyle=row.area.includes(id)?'#36697b':'#233e52';ctx.fill(path);ctx.strokeStyle='#7590a0';ctx.lineWidth=.6/k;ctx.stroke(path);}
-    if(!row.nearby||row.nearby.tiles!==atlasTiles.size){
-     const lines=[];
-     for(const rows of atlasTiles.values())for(const [,kind,,xy] of rows){
-     if(Math.abs(xy[0]/100-minX-dx/2)>size/k||Math.abs(xy[1]/100-minY-dy/2)>size/k)continue;
-     lines.push([kind,new Path2D(wayTrace(xy))]);
-     }
-     row.nearby={tiles:atlasTiles.size,lines};
-    }
-    for(const [kind,path] of row.nearby.lines){ctx.strokeStyle=kind==='rail'?'#c4a2e4':'#748f99';ctx.lineWidth=.6/k;ctx.stroke(path);}
-    ctx.beginPath();row.trace.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=row.color;ctx.lineWidth=3/k;ctx.stroke();
-    ctx.fillStyle='#ffdc8b';ctx.beginPath();ctx.arc(anchor.x,anchor.y,4/k,0,Math.PI*2);ctx.fill();ctx.restore();
-   }
+   drawWorksite(ctx,items[selected],point,c,s,v,u);
    return;
   }
   ctx.save();ctx.translate(ox,oy);ctx.transform(c*scale,s*v*scale,-s*scale,c*v*scale,0,0);ctx.translate(-280,-300);
@@ -244,9 +311,10 @@ function showWorks3D(key){
   }
  }
  function adjust(dx,dy,factor=1,anchorX=0,anchorY=0){
-  yaw+=dx;pitch=clamp(pitch+dy,.24,1.43);
-  const next=clamp(zoom*factor,.55,3);
-  if(!site&&next!==zoom){
+  if(tour)stopTour();
+  yaw+=dx;pitch=clamp(pitch+dy,isGeo()?.68:.24,1.43);
+  const next=isGeo()?clamp(zoom*factor,Math.min(.2,distance/Math.max(1000,route.radius*5)),distance/(route.length?50:distance*.62)):clamp(zoom*factor,.55,3);
+  if((!site||isGeo())&&next!==zoom){
    panX=anchorX+(panX-anchorX)*next/zoom;
    panY=anchorY+(panY-anchorY)*next/zoom;
   }
@@ -254,7 +322,7 @@ function showWorks3D(key){
  }
  function zoomAt(x,y,factor){
   const rect=canvas.getBoundingClientRect();
-  adjust(0,0,factor,x-rect.left-rect.width/2,y-rect.top-rect.height*.47);
+  adjust(0,0,factor,x-rect.left-rect.width/2,y-rect.top-rect.height*(isGeo()?.5:.47));
  }
  function camera(cmd){if(cmd==='reset')reset();else adjust(cmd==='left'?-.33:cmd==='right'?.33:0,cmd==='up'?.12:cmd==='down'?-.12:0,cmd==='in'?1.2:cmd==='out'?1/1.2:1);}
  find('[data-close]').onclick=()=>dialog.close();
@@ -267,8 +335,8 @@ function showWorks3D(key){
  };
  canvas.onpointerdown=e=>{
   if(e.button!==0||pointers.size>=2)return;
-  dismissList();canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,moved:false});
+  stopTour();dismissList();canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,moved:false,touch:e.pointerType==='touch'});
   if(pointers.size===2)for(const p of pointers.values())p.moved=true;
  };
  canvas.onpointermove=e=>{
@@ -281,14 +349,40 @@ function showWorks3D(key){
    const before=Math.max(8,Math.hypot(p.x-other.x,p.y-other.y));
    const after=Math.max(8,Math.hypot(e.clientX-other.x,e.clientY-other.y));
    zoomAt((p.x+other.x)/2,(p.y+other.y)/2,after/before);
-   if(!site){panX+=dx/2;panY+=dy/2;}
-  }else if(site||rotate)adjust(dx*.009,dy*.006);
+   if(!site||isGeo()){panX+=dx/2;panY+=dy/2;}
+  }else if((site&&!isGeo())||rotate)adjust(dx*.009,dy*.006);
   else{panX+=dx;panY+=dy;paint();}
   p.x=e.clientX;p.y=e.clientY;
  };
+ // Pick in the same perspective projection used by the terrain. Subdivide
+ // long alignments so a click beyond a bend or ridge stays on that segment.
+ function pickChainage(x,y){
+  if(!pickView?.point||!route?.length)return;
+  let nearest=22,m;
+  for(let i=1;i<route.pts.length;i++){
+   const a=route.pts[i-1],b=route.pts[i],n=Math.max(1,Math.ceil((b.d-a.d)/Math.max(8,pickView.d/10)));
+   let p=pickView.point(a.x,a.y);
+   for(let j=1;j<=n;j++){
+    const q=pickView.point(a.x+(b.x-a.x)*j/n,a.y+(b.y-a.y)*j/n);
+    if(p&&q){
+     const dx=q[0]-p[0],dy=q[1]-p[1];
+     const t=clamp(((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1),0,1);
+     const error=Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy);
+     if(error<nearest){nearest=error;m=a.d+(b.d-a.d)*(j-1+t)/n;}
+    }
+    p=q;
+   }
+  }
+  if(m!==undefined)routePosition(m);
+ }
  canvas.onpointerup=e=>{
   const p=pointers.get(e.pointerId);
   pointers.delete(e.pointerId);
+  if(p?.touch&&p.moved)paint();
+  if(p&&!p.moved&&isGeo()){
+   const rect=canvas.getBoundingClientRect();
+   pickChainage(e.clientX-rect.left,e.clientY-rect.top);
+  }
   if(p&&!p.moved&&!site){
    const rect=canvas.getBoundingClientRect();
    let nearest=19,hit;
@@ -299,20 +393,20 @@ function showWorks3D(key){
    if(hit)openPin(hit.id);
   }
  };
- canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(pointers.delete(e.pointerId))paint();};
  canvas.onwheel=e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1);};
  canvas.onkeydown=e=>{
   const cmd={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down','+':'in','-':'out',Home:'reset'}[e.key];
   if(!cmd)return;
   e.preventDefault();
-  if(!site&&e.shiftKey&&e.key.startsWith('Arrow')){
+  if((!site||isGeo())&&e.shiftKey&&e.key.startsWith('Arrow')){
    panX+=cmd==='left'?-32:cmd==='right'?32:0;
    panY+=cmd==='up'?-32:cmd==='down'?32:0;
    paint();
   }else camera(cmd);
  };
  const observer=new ResizeObserver(paint);
- dialog.onclose=()=>{observer.disconnect();cancelAnimationFrame(frame);dialog.remove();};
+ dialog.onclose=()=>{observer.disconnect();stopTour();terrain?.close();cancelAnimationFrame(frame);dialog.remove();};
  document.body.append(dialog);dialog.showModal();observer.observe(canvas);update();
 }
 
@@ -363,36 +457,10 @@ function drawWorksite(ctx,r,project,c,s,v,u){
   box(x-4,y,5.45,.05,.05,2.16,dark,6);
   box(x-4,y,5.2,.27,.27,.28,yellow,6);
  }
- box(0,0,-.85,18,12,.8,'#466762',-5);
- box(0,0,-.05,18,12,.05,'#73996e',-4);
+ if(!r.trace?.length)box(0,0,-.85,18,12,.8,'#466762',-5);
+ if(!r.trace?.length)box(0,0,-.05,18,12,.05,'#73996e',-4);
  for(const x of [-7.9,-6.55,-4,1,7,8.2])tree(x,-5.25,1.3+(x*x%1));
- if(r.osm){
-  // Keep the surveyed bends. A minimum visual width keeps long segments legible.
-  const xs=r.trace.map(p=>p.x),ys=r.trace.map(p=>p.y);
-  const l=Math.min(...xs),t=Math.min(...ys),dx=Math.max(...xs)-l,dy=Math.max(...ys)-t;
-  const k=Math.min(15/(dx||.001),9/(dy||.001)),pts=r.trace.map(p=>[(p.x-l-dx/2)*k,(p.y-t-dy/2)*k]);
-  const distance=i=>Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-  let length=0;for(let i=1;i<pts.length;i++)length+=distance(i);
-  let cursor=0;
-  const width=clamp(.013*k,.34,1.12);
-  for(let i=1;i<pts.length;i++){
-   const [x,y]=pts[i-1],[X,Y]=pts[i],d=distance(i);
-   if(!d)continue;
-   const vx=(X-x)/d,vy=(Y-y)/d;
-   const vtx=(along,side,h)=>[x+vx*along-vy*side,y+vy*along+vx*side,h];
-   function strip(from,to,side,w,z,color,order){
-    if(to>from)face([vtx(from,side-w,z),vtx(to,side-w,z),vtx(to,side+w,z),vtx(from,side+w,z)],color,0,order);
-   }
-   const laid=clamp(length*progress-cursor,0,d);
-   strip(-.05,d+.05,0,width*1.22,.05,sand,-2);
-   strip(0,d,0,width,.08,'#818581',-1);
-   strip(0,laid,0,width,.1,asphalt,0);
-   for(const side of [-1,1])strip(0,laid,width*.9*side,width*.024,.11,white,1);
-   for(let j=Math.floor(cursor);j<cursor+laid;j++)strip(Math.max(0,j-cursor),Math.min(laid,j+.52-cursor),0,width*.024,.12,white,1);
-   if(laid<d&&cursor<=length*progress)truck(x+vx*laid,y+vy*laid);
-   cursor+=d;
-  }
- }else if(r.kind==='airport'){
+ if(r.kind==='airport'){
   const level=r.level||1;
   const built=id=>r.facilities?.includes(id)?1:r.facility===id?progress:0;
   const runway=15+3*built('runway');

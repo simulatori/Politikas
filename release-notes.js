@@ -1,8 +1,12 @@
 /* Acknowledgement belongs to the browser, not a campaign/save or cache version. */
 (function(){
  'use strict';
- const release='2026-12-21-v191',key='republika:release-notes:'+release;
+ const release='2026-12-22-v195',key='republika:release-notes:'+release;
  const groups=[
+  {title:'Lëvizja në hartë në telefon',intro:'Në hartën e zmadhuar tërhiqe komunën ose rrugën me gisht.',items:['Harta e ndjek gishtin gjatë gjithë lëvizjes. Në kantierin 3D, hollësitë e plota rikthehen kur e lëshon hartën.']},
+  {title:'Udhëto përgjatë punimeve',intro:'Hap kantierin nga harta dhe ndiq trasenë në terren.',items:['Përdor Udhëto, Tërë traseja ose Te punimet për të ndryshuar këndvështrimin. Relievi vjen nga Mapzen, ndërsa rrugët dhe konturet e ndërtesave nga OpenStreetMap. Lartësitë e ndërtesave janë ilustruese.']},
+  {title:'Nga ligji te shërbimi',intro:'Te Qeveria hap Zbatimin e Ligjeve për të parë pagesat, të hyrat dhe punën që pret.',items:['Sigurimi mbledh kontribute dhe mbulon trajtime sipas kapacitetit të klinikave. Normat dhe kompanitë janë pjesë e simulimit.','Nga oferta e investitorit mund të financosh shërbimet që mungojnë. Për ndërtime krahaso çmimin dhe afatin e tri kompanive.','Kur arka ka para, mund të konfirmosh pagesën jashtë ndarjes. Kontrollo sa mbetet për detyrimet e tjera.']},
+  {title:'Hyrja e re',intro:'Vazhdo lojën lokale nga ekrani kryesor ose hap llogarinë për ruajtjet në Cloud.',items:['Për një lojë të re mund të zgjedhësh Google ose të luash si mysafir. Përditësimet hapen këtu kur dëshiron.']},
   {
     title:'Harta, stacionet dhe transporti',
     intro:'Kërko vendbanimin ose zmadho hartën dhe prek një emër. Rrjeti ekzistues shfaqet nga 6×.',
@@ -244,18 +248,18 @@
 ];
  let acknowledged=false,previousFocus=null,dialog=null;
  function seen(){if(acknowledged)return true;for(const name of ['localStorage','sessionStorage'])try{if(window[name].getItem(key)==='seen')return true;}catch{}return false;}
- function remember(){acknowledged=true;for(const name of ['localStorage','sessionStorage'])try{window[name].setItem(key,'seen');}catch{}}
+ function remember(){document.getElementById('landingNews')?.classList.remove('unread');acknowledged=true;for(const name of ['localStorage','sessionStorage'])try{window[name].setItem(key,'seen');}catch{}}
  function closed(){remember();document.body.classList.remove('release-notes-open');const target=previousFocus?.isConnected&&previousFocus!==document.body?previousFocus:document.querySelector('#startScreen .start-btn:not([hidden])');target?.focus({preventScroll:true});}
  function dismiss(){remember();if(dialog?.open)dialog.close();}
  function node(tag,text,className){const el=document.createElement(tag);if(text)el.textContent=text;if(className)el.className=className;return el;}
  function open(){
-  if(seen())return false;
+  if(!document.getElementById("landingNews"))return false;
   dialog=document.getElementById('releaseNotesDialog');if(!dialog||typeof dialog.showModal!=='function'||dialog.open)return false;
   const host=document.getElementById('releaseNotesGroups');
   host.replaceChildren();
   for(const group of groups){const details=node('details',null,'release-notes-group'),summary=node('summary');summary.append(node('span',group.title,'release-notes-group-title'),node('span',group.intro,'release-notes-group-intro'));const list=node('ul');for(const entry of group.items){const item=node('li');if(typeof entry==='string')item.append(node('p',entry));else item.append(node('strong',entry[0]),node('p',entry[1]));list.append(item);}details.append(summary,list);host.append(details);}
   previousFocus=document.activeElement;
-  dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
+  dialog.oncancel=event=>{event.preventDefault();dismiss();};
   dialog.addEventListener('close',closed,{once:true});
   for(const button of dialog.querySelectorAll('[data-release-notes-dismiss]'))button.addEventListener('click',dismiss);
   document.body.classList.add('release-notes-open');
@@ -263,5 +267,6 @@
   return true;
  }
  window.addEventListener('storage',event=>{if(event.key===key&&event.newValue==='seen'&&dialog?.open)dialog.close();});
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+ function bindNews(){const button=document.getElementById('landingNews');if(!button)return;button.onclick=open;if(!seen())button.classList.add('unread');}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindNews,{once:true});else bindNews();
 })();

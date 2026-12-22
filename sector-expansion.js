@@ -94,7 +94,7 @@ function processSectorExpansionEffects(){
 }
 function sectorExpansionWeeklyCost(st){let cost=sectorExpansionSum(st,'maintenance');if(winterSeason(st))cost+=sectorExpansionStrength(st,'sec_energy','winter_bills')*.0005;return fiscalRound(cost);}
 function sectorExpansionWeeklyRevenue(st){return fiscalRound(sectorExpansionSum(st,'revenue'));}
-function sectorExpansionSavings(st,base){return fiscalRound(Math.min(Math.max(0,base),sectorExpansionSum(st,'savings')));}
+function sectorExpansionSavings(st,base){return fiscalRound(Math.min(Math.max(0,base),sectorExpansionSum(st,'savings')+(typeof lawOperatingSavings==='function'?lawOperatingSavings(st):0)));}
 function sectorExpansionAnnualNet(st){return fiscalRound((sectorExpansionWeeklyCost(st)-sectorExpansionSavings(st,Math.max(0,calculatePlannedMinistriesBudget()/FISCAL_WEEKS-rtkAnnualSavings(st)/FISCAL_WEEKS)))*FISCAL_WEEKS);}
 function openSectorExpansionPrerequisite(gate){closeSectorManagement();switchMainTab('tab-government');const target={HIGHWAY:'highway',VETTING:'justice',BUREAU:'implementation',SALARY:'unions'}[gate];const buttons=Array.from(document.querySelectorAll('#tab-government .sub-pill'));const button=buttons.find(b=>(b.getAttribute('onclick')||'').includes("'"+target+"'"));if(button)button.click();}
 function sectorExpansionFiscal(turn,operatingBase){

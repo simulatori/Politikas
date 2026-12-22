@@ -2,7 +2,7 @@
    Keep CORE_ASSETS aligned with local script dependencies in index.html.
    Cache only this game's static shell. Never cache Auth, Firestore or user saves.
    The next version activates after all windows using the previous version close. */
-const CACHE_VERSION='v191';
+const CACHE_VERSION='v195';
 const CACHE_PREFIX='republika-shell:'+self.registration.scope+':';
 const CACHE_NAME=CACHE_PREFIX+CACHE_VERSION;
 const CORE_ASSETS=[
@@ -120,6 +120,8 @@ const CORE_ASSETS=[
     "./development-events.js",
     "./index.html",
     "./landing-shell.js",
+    "./landing.css",
+    "./assets/kosova-night.webp",
     "./style.css",
     "./executive-desk.css",
     "./pm-summary.js",
@@ -222,6 +224,7 @@ const CORE_ASSETS=[
     "./highway-atlas.js",
     "./municipal-atlas.js",
     "./works-3d.js",
+    "./works-terrain.js",
     "./catalog-view.js",
     "./urgent-situations.js",
     "./election-preparation.js",
@@ -341,12 +344,15 @@ self.addEventListener('message',event=>{
 self.addEventListener('fetch',event=>{
     const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==self.location.origin)return;
     const shellNavigation=req.mode==='navigate'&&(url.pathname===SCOPE_PATH||url.pathname===SCOPE_PATH+'index.html');
-    if(!shellNavigation&&!ALLOWED_PATHS.has(url.pathname))return;
+    // Construction context is only stored after a player visits a site.
+    const relative=url.pathname.startsWith(SCOPE_PATH)?url.pathname.slice(SCOPE_PATH.length):'';
+    const context=/^(?:assets\/terrain-dem\.bin|data\/context194\/\d+_\d+\.bin|data\/osm191\/\d+_\d+\.js)$/.test(relative);
+    if(!context&&!shellNavigation&&!ALLOWED_PATHS.has(url.pathname))return;
     event.respondWith((async()=>{
         const cache=await caches.open(CACHE_NAME),key=shellNavigation?new URL('./index.html',self.registration.scope).href:url.origin+url.pathname;
         const cached=await cache.match(key);if(cached)return cached;
         const response=await fetch(req);
-        if(url.pathname===LANDING_LOGO_PATH&&response.ok)await cache.put(key,response.clone());
+        if((context||url.pathname===LANDING_LOGO_PATH)&&response.ok)await cache.put(key,response.clone()).catch(()=>{});
         return response;
     })());
 });

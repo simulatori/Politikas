@@ -1619,6 +1619,8 @@ window.republikaCloudGame = {
         document.getElementById('startMenuContent').hidden = true;
         document.getElementById('startAuthStep').hidden = false;
         document.getElementById('startAuthenticatedContinueBtn').textContent = 'Vazhdo lojën lokale';
+        document.getElementById('continueLocalGameBtn').hidden=false;
+        document.getElementById('startAuthTitle').textContent='Hyr në llogari';
     },
     resumeGame: function() {
         window.republikaResumeAfterLogin = false;
@@ -2294,6 +2296,11 @@ function runAllMigrations(st) {
    11. FUNKSIONET E INICIALIZIMIT DHE EKRANIT FILLESTAR
    ============================================================================ */
 function showStartScreen() {
+    const saveInfo=document.getElementById('landingSave');
+    if(saveInfo&&state&&typeof MONTHS_SQ!=='undefined'){
+        const party=state.parties?.[state.playerParty]?.short||state.playerParty;
+        saveInfo.textContent=[party,MONTHS_SQ[state.monthIndex]+' '+state.year,'Java '+state.week].filter(Boolean).join(' · ');
+    }
     document.getElementById('startMenuContent').hidden = false;
     document.getElementById('startAuthStep').hidden = true;
     var ss = document.getElementById("startScreen");
@@ -2315,14 +2322,15 @@ function startNewGameFromScreen() {
         window.republikaNewGameRequested=false;
         window.republikaCloudGame.beginNewGame();return;
     }
-    if(!window.republikaSimulationReady)window.republikaLandingIntent='new';
+    window.republikaLandingIntent=window.republikaSimulationReady?null:'new';
     showStartScreen();
+    document.getElementById('startAuthTitle').textContent='Si dëshiron të luash?';
     document.getElementById('startMenuContent').hidden = true;
     document.getElementById('startAuthStep').hidden = false;
     var login = document.getElementById('startGoogleLoginBtn');
     var next = document.getElementById('startAuthenticatedContinueBtn');
     next.textContent = 'Vazhdo me lojë të re';
-    (login.hidden ? next : login).focus();
+    (login.hidden||login.disabled ? (next.hidden?document.getElementById('startGuestBtn'):next) : login).focus({preventScroll:true});
 }
 
 function continueLocalGameFromScreen() {
@@ -2332,6 +2340,7 @@ function continueLocalGameFromScreen() {
 }
 
 function loadGameFromScreen() {
+    document.getElementById('saveModal').fromLanding=true;
     hideStartScreen();
     toggleModal("saveModal", true);
 }
@@ -2433,6 +2442,12 @@ function toggleModal(id, show) {
         if(typeof uiEnhanceDetails==='function')uiEnhanceDetails(el);
     } else {
         el.classList.remove("show");
+        if(id==='saveModal'&&el.fromLanding){
+            el.fromLanding=false;
+            showStartScreen();
+            document.getElementById('landingLoad').focus({preventScroll:true});
+            return;
+        }
         if(state && typeof scheduleUrgentNotification==='function')scheduleUrgentNotification();
     }
 }
@@ -8287,7 +8302,7 @@ function resubmitRejectedBill(i){
 function catalogBillDetails(i) {
 
     var l=state.laws[i];if(!l)return;if(sovereignLaw(l))return openSovereignFund();
-    var actions='';
+    var actions=typeof lawOutcomeMarkup==='function'?lawOutcomeMarkup(l):'';
     function button(text,code){return '<button class="action-btn" onclick="'+code+'">'+text+'</button>';}
     if(l.status==='PASSED' && l.legalEffectMode==='PROCEDURAL')actions+=button('Shqyrto masat praktike të zbatimit','openSectorLawExecution(\''+l.id+'\')');
     if(l.status==='FAILED'){var retry=billResubmissionCheck(l);actions+='<p>'+catalogEscape(retry.message)+'</p>';if(retry.allowed)actions+=button('Rishiko dhe riparaqit në Kuvend','resubmitRejectedBill('+i+')');}
@@ -8406,6 +8421,7 @@ function processGovernmentCatalogWeek() {
         }
         if(j.status!=='COMPLETED' && state.turnCount>j.deadlineTurn && !j.overdueNotified){j.overdueNotified=true;addMediaNews('Kalendari i shtetit','Afati i zbatimit u tejkalua: '+x.title+'. Puna kërkon Qeveri funksionale.','CRITICAL');}
     });
+    if(typeof processLawServices==='function')processLawServices(state);
 }
 // Templates describe fictional initiatives, regardless of earlier source labels.
 LAW_CATALOG.forEach(function(l){l.source='Projektligj i simuluar — pa burim zyrtar të verifikuar';l.historicNote='Rregullat e këtij propozimi janë simulim.';});

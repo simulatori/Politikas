@@ -45,30 +45,44 @@ function sectorQualityQuote(st,id,draft){
     if(typeof specialSectorConceded==='function'&&specialSectorConceded(st,id))reason='Sektori i eshte dorezuar partnerit opozitar ne marreveshjen e shumices.';
     if(typeof imfSectorCap==='function'&&imfSectorCap(st,id)<10&&changes.some(key=>levels[key]>sectorManagementLevel(row,key)))reason='FMN ndalon rritjet e cilesise ne kete sektor per 20 jave.';
     const costs=sectorQualityCosts(id,levels,sectorEffectiveGrants(st,grants)),old=sectorQualityCosts(id,row?.levels||{},sectorEffectiveGrants(st,row?.grantRates||{})),annual=fiscalRound(sectorManagementAnnualPublicCost(st)+(costs.publicB-old.publicB)*FISCAL_WEEKS),b=st.publicFinance.budgets[st.year];
-    let shortfallB=0;
+    let shortfallB=0,warning='';
     if(!reason&&b?.status==='APPROVED'&&costs.publicB>old.publicB){
         const shortfall=st.ministries.reduce((n,m)=>n+m.budget/1000,0)-fiscalMinistryEnvelope(st,annual);
         if(shortfall>1e-8)shortfallB=fiscalRound(shortfall);
-        if(shortfallB)reason='Për këtë plan duhet të lirosh '+sectorManagementMoney(shortfall)+' në vit nga ndarjet e ministrive.';
+        if(shortfallB)warning='Plani kalon ndarjen vjetore me '+sectorManagementMoney(shortfall)+'. Pagesat vazhdojnë sa ka para në arkë.';
     }
     if(!changes.length)reason='Zgjidhni yjet për të parë koston e përmirësimit.';
-    if(costs.publicB>0){if(!reason&&st.publicFinance.openingYear!==st.year&&b?.status!=='APPROVED')reason='Kërkohet buxhet vjetor i miratuar para financimit të cilësisë.';if(!reason&&st.budgetTotalB<costs.publicB)reason='Arka nuk e mbulon javën e parë të shërbimit.';
+    if(costs.publicB>0){if(!reason&&st.publicFinance.openingYear!==st.year&&b?.status!=='APPROVED')warning='Buxheti i ri mungon. Shërbimet do të paguhen nga arka.';if(!reason&&st.budgetTotalB<costs.publicB)reason='Arka nuk e mbulon javën e parë të shërbimit.';
     }
-    const q={kind:'QUALITY',shortfallB,sectorId:id,turn:st.turnCount,revision:st.sectorManagement?.revision||0,levels,grants,changes,costs,old,annual,reason,stateRef:st};
+    const q={kind:'QUALITY',warning,shortfallB,sectorId:id,turn:st.turnCount,revision:st.sectorManagement?.revision||0,levels,grants,changes,costs,old,annual,reason,stateRef:st};
     q.signature=JSON.stringify([q.kind,id,q.turn,q.revision,levels,grants,st.governance?.grantsBlockedUntil||0,typeof foreignGrantsBlocked==='function'&&foreignGrantsBlocked(st),defs.map(c=>sectorManagementCap(st,id,c.id))]);return q;
 }
-function sectorConstructionQuote(st,id,key){
+// Comparable offers for one contract. Legacy construction used base terms.
+const SECTOR_BIDDERS={
+ STANDARD:{name:'Gurthemeli Projekt',price:1,time:1},
+ ECONOMY:{name:'Drini Ndërtim',price:.91,time:1.25},
+ EXPRESS:{name:'Horizont Inxhinieri',price:1.12,time:.8}
+};
+function sectorBid(c,id){
+ const bidder=Object.hasOwn(SECTOR_BIDDERS,id)&&SECTOR_BIDDERS[id];
+ return bidder&&c?{company:bidder.name,costB:fiscalRound(c.costB*bidder.price),weeks:Math.max(1,Math.ceil(c.weeks*bidder.time))}:null;
+}
+function sectorOfferButtons(c,q){
+ return '<fieldset><legend>Ofertat e kompanive · simulim</legend>'+Object.keys(SECTOR_BIDDERS).map(id=>{
+  const bid=sectorBid(c,id),selected=id===q.bid;
+  return '<button type="button" class="'+(selected?'action-btn btn-gold':'btn-top')+'" aria-pressed="'+selected+'" onclick="sectorManagementView.bid=\''+id+'\';renderSectorManagement()">'+(selected?'✓ ':'')+bid.company+' · '+sectorManagementMoney(bid.costB)+' · '+bid.weeks+' javë</button>';
+ }).join('')+'</fieldset>';
+}
+function sectorConstructionQuote(st,id,key,bid='STANDARD'){
     const c=SECTOR_MANAGEMENT_DEFS[id]?.find(c=>c.id===key);if(!c||!st.stateSectors.some(s=>s.id===id))return null;
+    const offer=sectorBid(c,bid);if(!offer)return null;
     const cap=sectorManagementCap(st,id,key),row=sectorManagementRow(st,id);let reason=typeof specialSectorConceded==='function'&&specialSectorConceded(st,id)?'Sektori administrohet nga partneri opozitar.':'';
     if(c.expanded){const gate=sectorExpansionGate(st,id,c,0,true);if(gate)reason=gate;}
     if(cap>=10)reason='Kapaciteti për këtë nënkategori ka arritur 10 yje.';
     if(row?.buildings.some(p=>p.categoryId===key&&p.status==='ACTIVE'))reason='Ka tashmë një ndërtim aktiv për këtë nënkategori.';
-    const check=fiscalSpendingCheck(c.costB,true);if(!reason&&!check.allowed)reason=check.message;if(!reason&&st.budgetTotalB<c.costB)reason='Arka nuk e mbulon koston e plotë të ndërtimit.';
-    if(!reason&&typeof ministryRemaining==='function'&&ministryEnvelopeDB()){
-        const gap=Math.max(c.costB-ministryRemaining(MINISTRY_SECTORS[id]),ministryCapitalShortfall(c.costB));
-        if(gap>ministryCentralAvailable()+1e-9)reason='Mungojnë fonde. Rishpërndaj buxhetin nga një ministri tjetër para ndërtimit.';
-    }
-    const q={kind:'CONSTRUCTION',sectorId:id,categoryId:key,turn:st.turnCount,revision:st.sectorManagement?.revision||0,costB:c.costB,weeks:c.weeks,cap,reason,stateRef:st};q.signature=JSON.stringify([q.kind,id,key,q.turn,q.revision,q.costB,q.weeks,cap]);return q;
+    const check=fiscalSpendingCheck(offer.costB,true);if(!reason&&!check.allowed)reason=check.message;if(!reason&&st.budgetTotalB<offer.costB)reason='Arka nuk e mbulon koston e plotë të ndërtimit.';
+
+    const q={kind:'CONSTRUCTION',sectorId:id,categoryId:key,turn:st.turnCount,revision:st.sectorManagement?.revision||0,costB:offer.costB,bid,weeks:offer.weeks,cap,reason,stateRef:st};q.signature=JSON.stringify([q.kind,id,key,bid,q.turn,q.revision,q.costB,q.weeks,cap]);return q;
 }
 function sectorManagementCommit(change){return fiscalCommit(function(){change();validateSectorManagement(state);});}
 function applySectorQuality(q){
@@ -76,8 +90,8 @@ function applySectorQuality(q){
     return sectorManagementCommit(function(){const row=sectorManagementEnsure(state,q.sectorId),db=state.sectorManagement;row.levels={...fresh.levels};row.grantRates={...fresh.grants};row.policies.push({id:'sector-policy:'+(++db.counter),turn:state.turnCount,levels:{...fresh.levels},grantRates:{...fresh.grants}});row.status='PENDING';db.revision++;const b=state.publicFinance.budgets[state.year];state.plannedExpenses=fiscalRound(calculatePlannedMinistriesBudget()+sectorManagementAnnualPublicCost(state)+fiscalCapitalShift(state)+(b?.capitalB||0)+(b?.interestB||0)+veteransAnnualCost(state)+northAnnualCost(state)+generalStrikeAnnualCost(state)+laborSubsidyWeekly(state)*FISCAL_WEEKS+highwayWeeklyCost(state)*FISCAL_WEEKS+sovereignWeeklyCost(state)*FISCAL_WEEKS-rtkAnnualSavings(state)+sectorExpansionAnnualNet(state));state.historyLog.unshift('Java '+state.turnCount+' · Cilësia '+q.sectorId+': angazhim '+sectorManagementMoney(fresh.costs.publicB)+'/javë. Pagesa nis javën pasuese.');});
 }
 function applySectorConstruction(q){
-    const fresh=q?.kind==='CONSTRUCTION'&&sectorConstructionQuote(state,q.sectorId,q.categoryId);if(!fresh||q.stateRef!==state||fresh.signature!==q.signature){showToast('Parapamja e ndërtimit ka ndryshuar. Shqyrtojeni përsëri.');return false;}if(fresh.reason){showToast(fresh.reason);return false;}
-    return sectorManagementCommit(function(){const row=sectorManagementEnsure(state,q.sectorId),db=state.sectorManagement,c=SECTOR_MANAGEMENT_DEFS[q.sectorId].find(c=>c.id===q.categoryId);fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB-c.costB),'Ndërtim sektorial: '+q.sectorId+' / '+c.id,'CAPITAL_PAYMENT');row.buildings.push({id:'sector-building:'+(++db.counter),sectorId:q.sectorId,categoryId:c.id,title:c.building,costB:c.costB,weeks:c.weeks,elapsed:0,progress:0,startTurn:state.turnCount,completedTurn:null,status:'ACTIVE',paymentId:state.publicFinance.ledger.at(-1).id,delayReason:''});if(q.cabinetSession)recordMeetingBuild(q.cabinetSession,row.buildings.at(-1));if(typeof registerEUCohesionBuilding==='function')registerEUCohesionBuilding(row.buildings.at(-1));registerRogueTender('BUILD|'+row.buildings.at(-1).id,q.sectorId,row.buildings.at(-1).paymentId);if(typeof institutionSectorAward==='function')institutionSectorAward(row.buildings.at(-1));db.revision++;processSectorExpansionEffects();});
+    const fresh=q?.kind==='CONSTRUCTION'&&sectorConstructionQuote(state,q.sectorId,q.categoryId,q.bid);if(!fresh||q.stateRef!==state||fresh.signature!==q.signature){showToast('Parapamja e ndërtimit ka ndryshuar. Shqyrtojeni përsëri.');return false;}if(fresh.reason){showToast(fresh.reason);return false;}
+    return sectorManagementCommit(function(){const row=sectorManagementEnsure(state,q.sectorId),db=state.sectorManagement,c=SECTOR_MANAGEMENT_DEFS[q.sectorId].find(c=>c.id===q.categoryId);fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB-fresh.costB),'Ndërtim sektorial: '+q.sectorId+' / '+c.id,'CAPITAL_PAYMENT');row.buildings.push({id:'sector-building:'+(++db.counter),sectorId:q.sectorId,categoryId:c.id,title:c.building,costB:fresh.costB,bid:fresh.bid,contractor:SECTOR_BIDDERS[fresh.bid].name,weeks:fresh.weeks,elapsed:0,progress:0,startTurn:state.turnCount,completedTurn:null,status:'ACTIVE',paymentId:state.publicFinance.ledger.at(-1).id,delayReason:''});if(q.cabinetSession)recordMeetingBuild(q.cabinetSession,row.buildings.at(-1));if(typeof registerEUCohesionBuilding==='function')registerEUCohesionBuilding(row.buildings.at(-1));registerRogueTender('BUILD|'+row.buildings.at(-1).id,q.sectorId,row.buildings.at(-1).paymentId);if(typeof institutionSectorAward==='function')institutionSectorAward(row.buildings.at(-1));db.revision++;processSectorExpansionEffects();});
 }
 function sectorManagementApplyQuality(st,id,row,levels){
     const defs=SECTOR_MANAGEMENT_DEFS[id],sec=st.stateSectors.find(s=>s.id===id),oldAverage=sectorManagementRawAverage(st,id);row.effectiveLevels={...levels};
@@ -87,15 +101,12 @@ function sectorManagementApplyQuality(st,id,row,levels){
 function processSectorQualityFunding(turn){
     const result={paidB:0,unpaidB:0,grantB:0},db=state.sectorManagement;if(!db)return result;if(turn===db.lastFundingTurn)return result;if(turn!==state.turnCount||turn!==db.lastFundingTurn+1)throw Error('Ora e financimit sektorial nuk përputhet.');
     for(const id of Object.keys(SECTOR_MANAGEMENT_DEFS)){
-        const row=db.sectors[id];if(!row)continue;const costs=sectorQualityCosts(id,row.levels,sectorEffectiveGrants(state,row.grantRates)),b=state.publicFinance.budgets[state.year],authorized=state.publicFinance.openingYear===state.year||b?.status==='APPROVED',room=b?.status==='APPROVED'?Math.max(0,b.plannedB-state.realizedExpenses):Infinity;
-        // Sector quality is a separate government investment stream. It needs
-        // an approved annual budget and available treasury cash, but ministry
-        // operating allocations do not consume its sector-quality funding.
-        const funded=!costs.publicB||authorized&&state.budgetTotalB+1e-9>=costs.publicB;let ledgerId=null;
+        const row=db.sectors[id];if(!row)continue;const costs=sectorQualityCosts(id,row.levels,sectorEffectiveGrants(state,row.grantRates));
+        const funded=!costs.publicB||state.budgetTotalB+1e-9>=costs.publicB;let ledgerId=null;
         if(funded&&costs.publicB){fiscalSetBalance(state,'budgetTotalB',fiscalRound(Math.max(0,state.budgetTotalB-costs.publicB)),'Cilësia sektoriale: '+id,'EXPENSE');ledgerId=state.publicFinance.ledger.at(-1).id;result.paidB=fiscalRound(result.paidB+costs.publicB);result.grantB=fiscalRound(result.grantB+costs.grantB);}
         if(!funded)result.unpaidB=fiscalRound(result.unpaidB+costs.publicB);
         const effective={};SECTOR_MANAGEMENT_DEFS[id].forEach(c=>{effective[c.id]=funded?row.levels[c.id]:Math.min(SECTOR_BASE_LEVEL,row.levels[c.id]);});sectorManagementApplyQuality(state,id,row,effective);
-        row.status=funded?(costs.publicB?'FUNDED':'BASELINE'):'UNFUNDED';row.lastFundingReason=funded?'':!authorized?'Buxheti vjetor nuk është miratuar.':'Arka nuk ka mjete të mjaftueshme për këtë javë.';if(funded)row.lastFundedTurn=turn;
+        row.status=funded?(costs.publicB?'FUNDED':'BASELINE'):'UNFUNDED';row.lastFundingReason=funded?'':'Arka nuk ka mjete të mjaftueshme për këtë javë.';if(funded)row.lastFundedTurn=turn;
         if(row.policies.length){row.payments.push({turn,grantSuspended:productionEUSuspended(state),policyId:row.policies.at(-1).id,publicB:costs.publicB,grantB:funded?costs.grantB:0,paidB:funded?costs.publicB:0,unpaidB:funded?0:costs.publicB,ledgerId,funded});row.payments=row.payments.slice(-48);}
     }db.lastFundingTurn=turn;processSectorExpansionEffects();return result;
 }
@@ -122,7 +133,7 @@ function validateSectorManagement(st){
         row.policies.forEach(p=>{if(!p||!integer(p.turn,0,st.turnCount))fail();unique(p.id,'sector-policy');levelsValid(p.levels,p.grantRates);actions++;});
         const latest=row.policies.at(-1);if(latest){if(defs.some(c=>latest.levels[c.id]!==row.levels[c.id]||latest.grantRates[c.id]!==row.grantRates[c.id]))fail();}else if(defs.some(c=>row.levels[c.id]!==SECTOR_BASE_LEVEL||row.grantRates[c.id]!==0))fail();
         const turns=new Set();row.payments.forEach(p=>{const policy=row.policies.find(x=>x.id===p.policyId);if(!policy||!integer(p.turn,policy.turn+1,db.lastFundingTurn)||turns.has(p.turn)||typeof p.funded!=='boolean')fail();turns.add(p.turn);if(p.grantSuspended!==undefined&&typeof p.grantSuspended!=='boolean')fail();const expected=sectorQualityCosts(id,policy.levels,p.grantSuspended?Object.fromEntries(Object.keys(policy.grantRates).map(k=>[k,0])):policy.grantRates);if(!near(p.publicB,expected.publicB)||!near(p.grantB,p.funded?expected.grantB:0)||!near(p.paidB,p.funded?expected.publicB:0)||!near(p.unpaidB,p.funded?0:expected.publicB))fail();if(p.paidB)payment(p.ledgerId,p.paidB,'EXPENSE',p.turn,'Cilësia sektoriale: '+id);else if(p.ledgerId!==null)fail();});
-        row.buildings.forEach(p=>{const c=defs.find(c=>c.id===p.categoryId);if(!c||p.sectorId!==id||p.costB!==c.costB||p.weeks!==c.weeks||!integer(p.startTurn,0,st.turnCount)||!integer(p.elapsed,0,c.weeks)||p.elapsed>db.lastConstructionTurn-p.startTurn+(rogueExtraWork(st,'BUILD|'+p.id,'BUILD')+(typeof ministerConstructionBonus==='function'?ministerConstructionBonus(st,'BUILD|'+p.id):0))||p.progress!==Math.round(p.elapsed/c.weeks*100)||!['ACTIVE','COMPLETED'].includes(p.status)||typeof p.delayReason!=='string')fail();unique(p.id,'sector-building');payment(p.paymentId,c.costB,'CAPITAL_PAYMENT',p.startTurn,'Ndërtim sektorial: '+id+' / '+c.id);if(p.status==='COMPLETED'){if(p.elapsed!==c.weeks||!integer(p.completedTurn,p.startTurn+c.weeks-(rogueExtraWork(st,'BUILD|'+p.id,'BUILD')+(typeof ministerConstructionBonus==='function'?ministerConstructionBonus(st,'BUILD|'+p.id):0)),db.lastConstructionTurn))fail();}else if(p.elapsed===c.weeks||p.completedTurn!==null)fail();actions++;});
+        row.buildings.forEach(p=>{const c=defs.find(c=>c.id===p.categoryId),offer=sectorBid(c,p.bid??'STANDARD');if(!offer||p.bid&&p.contractor!==offer.company||p.sectorId!==id||p.costB!==offer.costB||p.weeks!==offer.weeks||!integer(p.startTurn,0,st.turnCount)||!integer(p.elapsed,0,offer.weeks)||p.elapsed>db.lastConstructionTurn-p.startTurn+(rogueExtraWork(st,'BUILD|'+p.id,'BUILD')+(typeof ministerConstructionBonus==='function'?ministerConstructionBonus(st,'BUILD|'+p.id):0))||p.progress!==Math.round(p.elapsed/offer.weeks*100)||!['ACTIVE','COMPLETED'].includes(p.status)||typeof p.delayReason!=='string')fail();unique(p.id,'sector-building');payment(p.paymentId,offer.costB,'CAPITAL_PAYMENT',p.startTurn,'Ndërtim sektorial: '+id+' / '+c.id);if(p.status==='COMPLETED'){if(p.elapsed!==offer.weeks||!integer(p.completedTurn,p.startTurn+offer.weeks-(rogueExtraWork(st,'BUILD|'+p.id,'BUILD')+(typeof ministerConstructionBonus==='function'?ministerConstructionBonus(st,'BUILD|'+p.id):0)),db.lastConstructionTurn))fail();}else if(p.elapsed===offer.weeks||p.completedTurn!==null)fail();actions++;});
         defs.forEach(c=>{if(row.buildings.filter(p=>p.categoryId===c.id).length>(c.maxBuild||10-SECTOR_BASE_CAP)||row.buildings.filter(p=>p.categoryId===c.id&&p.status==='ACTIVE').length>1)fail();});
     }if(db.counter!==actions||db.revision!==actions)fail();
 }
@@ -135,7 +146,7 @@ function openSectorManagement(id){
 }
 function closeSectorManagement(){const id=sectorManagementView.sectorId;toggleModal('sectorManagementModal',false);sectorManagementView.sectorId=null;const target=sectorManagementView.returnFocus?.isConnected?sectorManagementView.returnFocus:document.querySelector('[data-sector-management="'+id+'"]');target?.focus?.({preventScroll:true});}
 function selectSectorQuality(key,level){sectorManagementView.draft[key]=level;sectorManagementView.building=null;renderSectorManagement();document.querySelector('[data-sector-category="'+key+'"][data-star-level="'+level+'"]')?.focus?.({preventScroll:true});}
-function previewSectorConstruction(key){sectorManagementView.building=key;renderSectorManagement();document.getElementById('sectorManagementPreview')?.scrollIntoView?.({block:'nearest',behavior:'instant'});}
+function previewSectorConstruction(key){sectorManagementView.bid='STANDARD';sectorManagementView.building=key;renderSectorManagement();document.getElementById('sectorManagementPreview')?.scrollIntoView?.({block:'nearest',behavior:'instant'});}
 function confirmSectorManagement(){const q=sectorManagementView.quote;if(!q)return false;const saved=q.kind==='QUALITY'?applySectorQuality(q):applySectorConstruction(q);if(saved){sectorManagementView.draft={};sectorManagementView.building=null;sectorManagementView.revision=state.sectorManagement.revision;renderSectorManagement();showToast(q.kind==='QUALITY'?'Cilësia u planifikua. Financimi dhe zbatimi nisin javën pasuese.':'Ndërtimi u financua dhe punimet filluan.');}return saved;}
 function sectorPlanPreview(q){
     const id=q.sectorId,db=state.sectorManagement;
@@ -170,12 +181,12 @@ function sectorBudgetPanel(id,q){
     <strong>${catalogEscape(name)} · ${state.year}</strong>
     <div class="sector-fund-totals">${metrics.map(([label,n])=>`<div>${label}<strong>${money(n)}</strong></div>`).join('')}</div>
     <progress aria-label="Pjesa e shpenzuar" value="${Math.min(spent,allocation.budgetM/1000)}" max="${allocation.budgetM/1000||1}"></progress>
-    <p>Në këtë sektor janë paguar <b>${money(projects)}</b> për ndërtime dhe <b>${money(stars)}</b> për yje. Yjet paguhen veçmas nga arka çdo javë.</p>
+    <p>Arka e shtetit · <b>${money(state.budgetTotalB)}</b>. Në këtë sektor janë paguar <b>${money(projects)}</b> për ndërtime dhe <b>${money(stars)}</b> për yje. Yjet paguhen veçmas nga arka çdo javë.</p>
     ${last?`<p>Rishpërndarja e fundit · Java ${last.turn} · ${last.from===ministry?'−':last.to===ministry?'+':'Për yje '}€${last.amountM}M</p>`:''}
-    ${gap>0?`<p class="sector-cost-reason">${quality?'Liro nga plani vjetor për yjet':'Mungojnë për ndërtimin'} <strong>${money(gap)}</strong></p>`:''}
-    <details id="sectorFunds" ${gap>0?'open':''}><summary>${quality?'Liro fonde për yjet':'Rrit buxhetin e ministrisë'}</summary>
+    ${gap>0?`<p class="sector-cost-reason">${quality?'Mbi planin vjetor':'Jashtë ndarjes për ndërtim'} <strong>${money(gap)}</strong></p>`:''}
+    <details id="sectorFunds"><summary>${quality?'Rishpërndaj fondet nëse dëshiron':'Rrit buxhetin e ministrisë'}</summary>
     <p>Fondi i pandarë nga arka dhe të hyrat është ${money(ministryCentralAvailable())}. Suficiti i bartur ende i lirë është ${money(fiscalRolloverAvailable())} dhe përfshihet në kufirin vjetor.</p>
-    <p>${quality?'Yjet e përdorin automatikisht hapësirën e lirë të planit vjetor. Ule planin e një ministrie për të liruar pjesën që mungon.':'Mund të përdorësh fondin e pandarë brenda kufirit kapital ose të ulësh planin vjetor të një ministrie tjetër.'}</p>
+    <p>${quality?'Yjet e përdorin automatikisht hapësirën e lirë të planit vjetor. Mund të vazhdosh me paratë e arkës ose të ulësh ndarjen e një ministrie.':'Nëse arka ka para, mund ta konfirmosh pagesën drejtpërdrejt kur zgjedh ofertën. Rishpërndarja është opsionale.'}</p>
     <div class="sector-fund-form">
     <label>Burimi dhe kufiri<select id="sectorFundSource" onchange="previewSectorFunds()"><option value="">Zgjidh burimin</option>
     ${quality?'':`<option value="central" ${central?'':'disabled'}>Fondi i pandarë · €${central}M</option>`}${sourceOptions}</select></label>
@@ -207,7 +218,7 @@ function renderSectorManagement(){
     const view=sectorManagementView,id=view.sectorId,host=document.getElementById('sectorManagementContent');if(!id||!host)return;
     if(view.stateRef!==state){closeSectorManagement();return;}if(view.revision!==(state.sectorManagement?.revision||0)){view.draft={};view.building=null;view.revision=state.sectorManagement?.revision||0;}
     const sec=state.stateSectors.find(s=>s.id===id),defs=SECTOR_MANAGEMENT_DEFS[id],row=sectorManagementRow(state,id),e=catalogEscape;
-    if(!sec)return;const q=view.building?sectorConstructionQuote(state,id,view.building):sectorQualityQuote(state,id,view.draft);view.quote=q;
+    if(!sec)return;const q=view.building?sectorConstructionQuote(state,id,view.building,view.bid):sectorQualityQuote(state,id,view.draft);view.quote=q;
     let html='<div class="sector-control-header"><div><span class="sector-control-eyebrow">PANELI QEVERITAR · '+e(sec.ministry)+'</span><h2 id="sectorManagementTitle">'+e(sec.name.replace(/^\d+\.\s*/,''))+'</h2></div><button type="button" class="btn-top" id="sectorManagementClose" onclick="closeSectorManagement()">Mbyll ✕</button></div><div class="sector-control-kpis"><span>Cilësia e zbatuar: <strong>'+sectorManagementAverage(state,id).toFixed(1)+' / 10 ⭐</strong></span><span>Indeksi i përgjithshëm: <strong>'+sec.score.toFixed(1)+' / 100</strong></span></div>';
     if(typeof ministryEnvelopeDB==='function')html+=sectorBudgetPanel(id,q);
     const openings=(state.governmentCatalog?.commissioning?.records||[]).filter(r=>r.kind==='BUILD'&&r.sector===id&&['READY','PREPARING','FAILED','EARLY'].includes(r.status));
@@ -225,14 +236,16 @@ function renderSectorManagement(){
         if(q.changes.length)html+='<button type="button" class="btn-top" onclick="resetSectorPlan()">Anulo përzgjedhjen</button>';
         html+=q.changes.map(key=>{const c=defs.find(c=>c.id===key),gross=sectorQualityPrice(c,q.levels[key]),rate=sectorEffectiveGrants(state,q.grants)[key];return '<p><strong>'+e(c.label)+'</strong> · '+sectorManagementLevel(row,key)+' → '+q.levels[key]+' yje<br>Kostoja totale: '+sectorManagementMoney(gross)+'/javë | '+e(c.sponsor==='EU'?'BE':c.sponsor||'Partnerët')+' bashkëfinancon: '+Math.round(rate*100)+'% | Kostoja juaj: '+sectorManagementMoney(gross*(1-rate))+'/javë</p>';}).join('');
         html+='<dl class="sector-cost-totals"><div><dt>Totali i sektorit / javë</dt><dd>'+sectorManagementMoney(q.costs.grossB)+'</dd></div><div><dt>Partnerët / javë</dt><dd>'+sectorManagementMoney(q.costs.grantB)+'</dd></div><div><dt>Pjesa juaj / javë</dt><dd>'+sectorManagementMoney(q.costs.publicB)+'</dd></div><div><dt>Ndryshimi nga plani aktual</dt><dd>'+(q.costs.publicB-q.old.publicB>=0?'+':'')+sectorManagementMoney(q.costs.publicB-q.old.publicB)+'/javë</dd></div></dl><p>Pagesa nis javën pas konfirmimit dhe përsëritet çdo javë. Partnerët paguajnë pjesën e tyre drejtpërdrejt për shërbimin.</p>';
-    }else if(q){const c=defs.find(c=>c.id===q.categoryId);html+='<h4>'+e(c.building)+'</h4><dl class="sector-cost-totals"><div><dt>Pagesë e vetme nga arka</dt><dd>'+sectorManagementMoney(c.costB)+'</dd></div><div><dt>Kohëzgjatja</dt><dd>'+c.weeks+' javë</dd></div><div><dt>Kufiri pas hapjes</dt><dd>'+q.cap+' → '+Math.min(10,q.cap+(c.capacityBoost||1))+' yje</dd></div></dl><p>Pas punimeve, hap objektin për shërbim këtu që të rritet kufiri i yjeve. Pagesa nuk përsëritet gjatë ndërtimit.</p>';}
+    }else if(q){const c=defs.find(c=>c.id===q.categoryId);html+='<h4>'+e(c.building)+'</h4>'+sectorOfferButtons(c,q)+'<dl class="sector-cost-totals"><div><dt>Pagesë e vetme nga arka</dt><dd>'+sectorManagementMoney(q.costB)+'</dd></div><div><dt>Kohëzgjatja</dt><dd>'+q.weeks+' javë</dd></div><div><dt>Kufiri pas hapjes</dt><dd>'+q.cap+' → '+Math.min(10,q.cap+(c.capacityBoost||1))+' yje</dd></div></dl><p>Pas punimeve, hap objektin për shërbim këtu që të rritet kufiri i yjeve. Pagesa nuk përsëritet gjatë ndërtimit.</p>';}
     if(typeof ministryEnvelopeDB==='function'&&ministryAllocations().length&&(q?.shortfallB||q?.kind==='CONSTRUCTION'&&typeof ministryRemaining==='function'&&(q.costB>ministryRemaining(MINISTRY_SECTORS[id])||ministryCapitalShortfall(q.costB)>0))){
         html+='<button type="button" class="btn-top" onclick="document.getElementById(\'sectorFunds\').open=true;document.getElementById(\'sectorFunds\').scrollIntoView({block:\'center\'})">Shiko burimet e financimit ↑</button>';
     }
+    if(q?.warning)html+='<p class="sector-cost-reason">'+e(q.warning)+'</p>';
     const reason=q?.reason||(!q?'Parapamja nuk është e vlefshme.':'');html+=(reason?'<p class="sector-cost-reason">'+e(reason)+'</p>':'')+'<button type="button" class="action-btn btn-gold" id="sectorManagementConfirm" '+(!q||reason||!agendaExecutive()?'disabled':'')+' onclick="confirmSectorManagement()">'+(q?.kind==='CONSTRUCTION'?'Konfirmo ndërtimin':'Konfirmo / Zbato')+'</button>'+(!agendaExecutive()?'<p>Kërkohet kompetencë ekzekutive për zbatimin.</p>':'')+'</section>';
     if(row?.status==='UNFUNDED')html+='<p class="sector-funding-warning">Cilësia shtesë nuk u financua: '+e(row.lastFundingReason)+' Detyrimi publik mbetet i regjistruar.</p>';
     html+='<section class="sector-construction-section" aria-labelledby="sectorConstructionTitle"><h3 id="sectorConstructionTitle">Infrastruktura fizike · Ndërtimet</h3><p>Objektet bazë shtojnë +1 kapacitet; projektet strategjike zhbllokojnë deri në 10 yje vetëm për nënkategorinë e tyre. Ndërtesat nuk blejnë automatikisht cilësi.</p>'+defs.map(c=>{const cap=sectorManagementCap(state,id,c.id),active=row?.buildings.find(p=>p.categoryId===c.id&&p.status==='ACTIVE'),count=(row?.buildings||[]).filter(p=>p.categoryId===c.id&&p.status==='COMPLETED').length;return '<article class="sector-building-option"><h4>'+e(c.building)+'</h4>'+sectorExpansionDescription(c,true)+'<p>'+sectorManagementMoney(c.costB)+' një herë · '+c.weeks+' javë<br>Objekte të reja të përfunduara: '+count+' · Kufiri: '+cap+' / 10</p>'+(active?'<progress value="'+active.elapsed+'" max="'+active.weeks+'" aria-label="Progresi i '+e(c.building)+'"></progress><p>'+active.elapsed+' / '+active.weeks+' javë · '+(active.weeks-active.elapsed)+' javë punime të mbetura</p><small>'+e(active.delayReason||'Punimet janë në zhvillim.')+'</small>'+works3DButton(active.id):'<button type="button" class="btn-top" '+(cap>=10?'disabled':'')+' onclick="previewSectorConstruction(\''+c.id+'\')">Shqyrto ndërtimin</button>')+'</article>';}).join('')+'</section></aside></div>';
     if(q&&(q.kind==='CONSTRUCTION'||q.changes.length))html+='<div class="sector-mobile-costbar"><strong>'+(q.kind==='CONSTRUCTION'?sectorManagementMoney(q.costB)+' · një herë':sectorManagementMoney(q.costs.publicB*4)+'/muaj')+'</strong><button type="button" class="btn-top" onclick="document.getElementById(\'sectorManagementPreview\').scrollIntoView({block:\'start\',behavior:\'instant\'})">Shqyrto koston</button></div>';
+    for(const p of row?.buildings||[])if(p.contractor)html+='<p>'+e(p.title)+' · '+e(p.contractor)+' · '+sectorManagementMoney(p.costB)+' · '+p.progress+'%</p>';
     host.innerHTML=html;
 }
 if(typeof document!=='undefined'&&typeof document.addEventListener==='function')document.addEventListener('keydown',function(event){

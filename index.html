@@ -50,12 +50,13 @@
 <link rel="stylesheet" href="party-advisers.css">
 <link rel="stylesheet" href="social-accessions.css">
 <link rel="stylesheet" href="social-composer.css">
+<link rel="stylesheet" href="landing.css?v=192">
 </head>
 <body>
 <dialog id="releaseNotesDialog" aria-labelledby="releaseNotesTitle" aria-describedby="releaseNotesDescription">
- <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v191 · 21 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Harta e re dhe ndryshimet e fundit në lojë.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
+ <header class="release-notes-header"><p class="release-notes-kicker">Përditësimi v195 · 22 dhjetor 2026</p><h1 id="releaseNotesTitle">Çka ka të re në Republikë?</h1><p id="releaseNotesDescription">Lëvizja në hartë në telefon.</p><button type="button" class="release-notes-close" data-release-notes-dismiss aria-label="E pashë njoftimin, mbylle">×</button></header>
  <div class="release-notes-body"><p class="release-notes-hint">Hap kartelat për hollësitë.</p><div id="releaseNotesGroups"></div></div>
- <footer class="release-notes-footer"><p>Ky njoftim shfaqet vetëm një herë në këtë shfletues.</p><button type="button" id="releaseNotesContinue" data-release-notes-dismiss>E pashë · Vazhdo</button></footer>
+ <footer class="release-notes-footer"><p>Përditësimet mund t’i hapësh përsëri nga menyja kryesore.</p><button type="button" id="releaseNotesContinue" data-release-notes-dismiss>E pashë · Vazhdo</button></footer>
 </dialog>
 <aside id="pwaUpdateNotice" hidden role="status" style="position:fixed;bottom:12px;left:12px;right:12px;z-index:100000;padding:12px;background:#14243b;color:#fff;border:1px solid #d8b465;border-radius:12px;max-height:40dvh;overflow:auto">
 <p id="pwaUpdateNoticeText"></p><button type="button" class="action-btn" style="min-height:44px;white-space:normal" onclick="window.republikaPWA?.apply()">Ruaj dhe aktivizo përditësimin</button>
@@ -71,40 +72,38 @@
      EKRANI FILLESTAR (START SCREEN)
      ============================================================ -->
 <div id="startScreen" class="start-screen">
-    <div class="start-bg">
+    <div class="night-atlas" aria-hidden="true">
+        <img src="assets/kosova-night.webp" width="2400" height="2160" alt="" decoding="async" fetchpriority="low">
     </div>
-    <div class="start-overlay"></div>
-    
-    <div class="start-content" id="startMenuContent">
-        <img src="./assets/logo.png" alt="Republika - Simulatori Politik" class="main-logo" width="1200" height="675" loading="eager" fetchpriority="high" decoding="async">
-        <p class="start-description">Udhëhiqe vendin përmes Kuvendit, Qeverisë, 38 Komunave dhe diplomacisë ndërkombëtare.</p>
-        
-        <div class="start-buttons">
-            <button class="start-btn start-btn-primary" id="continueLocalGameBtn" onclick="continueLocalGameFromScreen()" hidden>VAZHDO LOJËN LOKALE</button>
-            <button class="start-btn start-btn-primary" onclick="startNewGameFromScreen()">▶ LOJË E RE</button>
-            <button class="start-btn start-btn-secondary" onclick="loadGameFromScreen()">💾 NGARKO LOJËN</button>
+    <header class="landing-bar">
+        <span class="landing-term"><span aria-hidden="true">★★★★★★</span><span data-legislature-label>Legjislatura XI</span></span>
+        <button type="button" id="landingAccount" onclick="openLandingAccount()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span id="landingIdentity">Hyr në llogari</span></button>
+    </header>
+    <div class="landing-stage">
+        <div class="landing-emblem"><img src="./assets/logo.png" alt="Republika — Simulatori Politik i Kosovës" class="main-logo" width="1200" height="675" loading="eager" fetchpriority="high" decoding="async"></div>
+        <div id="startMenuContent" aria-label="Menyja e lojës">
+            <button class="start-btn" id="continueLocalGameBtn" onclick="continueLocalGameFromScreen()" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4.5v15l13-7.5Z"/></svg><span>Vazhdo lojën<small id="landingSave"></small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+            <button class="start-btn" id="landingNew" onclick="startNewGameFromScreen()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span>Lojë e re</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+            <button class="start-btn" id="landingLoad" onclick="loadGameFromScreen()" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v2M3 19l3-8h16l-3 9H4Z"/></svg><span>Ngarko lojën</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
         </div>
-        
-        <div class="start-footer">
-            <span class="start-tag" data-legislature-label>Legjislatura XI</span>
-            <span class="start-tag">Loja v191</span>
+        <div id="startAuthStep" hidden aria-labelledby="startAuthTitle">
+            <h2 id="startAuthTitle">Hyr në Republikë</h2>
+            <p id="startAuthAccount"></p>
+            <button type="button" class="start-btn" id="startGoogleLoginBtn" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24" style="stroke:none"><path fill="#4285f4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.7 3.3-8.2"/><path fill="#34a853" d="M12 23c3 0 5.5-1 7.3-2.6l-3.6-2.8a6.6 6.6 0 0 1-10-3.5H2v2.8A11 11 0 0 0 12 23"/><path fill="#fbbc05" d="M5.7 14.1a7 7 0 0 1 0-4.2V7H2a11 11 0 0 0 0 10z"/><path fill="#ea4335" d="M12 5.4c1.7 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.9A6.7 6.7 0 0 1 12 5.4"/></svg>
+                <span>Hyr me Google<small>Ruaje lojën në Cloud</small></span>
+            </button>
+            <button type="button" class="start-btn" id="startCloudLoadBtn" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11 1 4.5 4.5 0 0 1 0 9M12 11v10m-4-4 4 4 4-4"/></svg><span>Vazhdo nga Cloud</span></button>
+            <button type="button" class="start-btn" id="startAuthenticatedContinueBtn" hidden>Vazhdo me lojë të re</button>
+            <button type="button" class="start-btn" id="startGuestBtn" onclick="continueNewGameAsGuest()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v13H3zM7 21h10m-5-4v4"/></svg><span>Vazhdo si mysafir<small>Ruajtja në këtë pajisje</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+            <p id="startAuthStatus" role="status" aria-live="polite">Po kontrollojmë lidhjen me Google…</p>
+            <button type="button" class="landing-back" onclick="backToLanding()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Kthehu</button>
         </div>
     </div>
-    <div class="start-content start-auth-step" id="startAuthStep" hidden aria-labelledby="startAuthTitle">
-        <div class="start-crest">🇽🇰</div>
-        <p class="start-step-label">LOJË E RE · HAPI 1 NGA 2</p>
-        <h2 id="startAuthTitle">Hyr në Republikë</h2>
-        <p class="start-description">Hyr me Google për ta ruajtur lojën në Cloud. Më pas zgjedh skenarin dhe subjektin politik.</p>
-        <p id="startAuthAccount"></p>
-        <div class="start-buttons">
-            <button type="button" class="start-btn start-btn-primary" id="startGoogleLoginBtn" disabled>Hyr me Google</button>
-            <button type="button" class="start-btn start-btn-primary" id="startAuthenticatedContinueBtn" hidden>Vazhdo me lojë të re</button>
-            <button type="button" class="start-btn start-btn-secondary" id="startCloudLoadBtn" hidden>Vazhdo lojën nga Cloud</button>
-            <button type="button" class="start-btn start-btn-secondary" id="startGuestBtn" onclick="continueNewGameAsGuest()">Vazhdo si mysafir</button>
-            <button type="button" class="start-btn start-btn-secondary" onclick="window.republikaNewGameRequested=false;window.republikaLandingIntent=null;showStartScreen()">Kthehu</button>
-        </div>
-        <p id="startAuthStatus" role="status" aria-live="polite">Duke përgatitur hyrjen me Google… Mund të vazhdosh edhe si mysafir.</p>
-    </div>
+    <footer class="landing-bar">
+        <button id="landingNews" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h15v15H5a2 2 0 0 1-2-2Zm15 4h3v9a2 2 0 0 1-2 2h-1M7 9h7m-7 4h7m-7 4h4"/></svg>Çka ka të re? <span>v195</span></button>
+        <a href="settlement-sources.html#relief" target="_blank" rel="noopener">© OpenStreetMap · Harta</a>
+    </footer>
 </div>
 
 <!-- ============================================================
@@ -154,7 +153,7 @@
         <button type="button" class="action-btn" onclick="document.getElementById('localBackupFile').click()">Ngarko kopjen JSON</button>
         <input type="file" id="localBackupFile" accept=".json,application/json" hidden onchange="importLocalGameBackup(this)">
         <section class="card" aria-labelledby="pwaUpdateTitle">
-            <p id="pwaVersion">Loja v191</p>
+            <p id="pwaVersion">Loja v195</p>
             <h3 id="pwaUpdateTitle">Versioni i lojës dhe përditësimet</h3>
             <p id="pwaUpdateStatus" role="status" aria-live="polite">Përditësimet kontrollohen kur hapet loja online. Ruajtjet lokale ruhen veçmas nga cache-i.</p>
             <button type="button" class="action-btn" onclick="window.republikaPWA?.check()">Kontrollo përditësimet</button>
@@ -251,7 +250,7 @@
             <div class="ks-crest">🇽🇰</div>
             <div class="brand-title">
                 <h1>REPUBLIKA</h1>
-                <span>v191</span>
+                <span>v195</span>
             </div>
         </div>
         
@@ -1361,7 +1360,8 @@
         cloud.initAuthCloudSave({ ...app, ...auth, ...firestore, ...parts }, window.republikaCloudGame);
     } catch (error) {
         document.getElementById('cloudSaveStatus').textContent = 'Cloud nuk është i disponueshëm. Loja dhe ruajtjet lokale vazhdojnë.';
-        document.getElementById('startAuthStatus').textContent = 'Hyrja me Google nuk është e disponueshme. Mund të vazhdosh si mysafir.';
+        document.getElementById('startAuthStatus').textContent = 'Google nuk u lidh. Mund të luash në këtë pajisje.';
+        document.getElementById('startGoogleLoginBtn').hidden=true;
         console.warn('Firebase initialization failed:', error.code || error.name);
     }
 </script>
