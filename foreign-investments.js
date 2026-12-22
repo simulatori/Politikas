@@ -12,7 +12,7 @@ function migrateForeignInvestments(st){
 function foreignInvestmentInitialState(st){return {version:3,lastTurn:st.turnCount,revision:0,campaigns:[],offers:[],attractionCampaigns:[],bidders:[],stability:{weeks:0,key:fdiGovernmentKey(st),riskSignature:fdiRiskSignature(st)}};}
 function enableForeignInvestments(){if(state.foreignInvestments)return false;return fiscalCommit(function(){state.foreignInvestments=foreignInvestmentInitialState(state);});}
 function fdiCommit(change){if(typeof securityFDIBlocked==='function'&&securityFDIBlocked(state)){showToast('IHD-te jane bllokuar nga kriza nderkombetare.');return false;}const ticker=document.getElementById('mediaTickerText'),before=ticker?.textContent,notices=typeof governmentInvestmentSnapshot==='function'?governmentInvestmentSnapshot(state):null;const saved=fiscalCommit(function(){migrateForeignInvestments(state);change();validateForeignInvestments(state);});if(!saved&&ticker)ticker.textContent=before;if(saved&&notices&&typeof notifyGovernmentInvestmentChanges==='function')notifyGovernmentInvestmentChanges(notices,state);return saved;}
-function fdiDevelopment(st){const result={};['sec_edu','sec_police','sec_tech','sec_roads','sec_energy','sec_agri','sec_health'].forEach(id=>result[id]=typeof sectorManagementAverage==='function'?sectorManagementAverage(st,id):3);return result;}
+function fdiDevelopment(st){const result={};['sec_edu','sec_police','sec_tech','sec_roads','sec_energy','sec_agri','sec_health'].forEach(id=>{const base=typeof sectorManagementAverage==='function'?sectorManagementAverage(st,id):3;result[id]=base?Math.min(10,base+lawServiceBonus(st,id)):0;});return result;}
 function fdiPoliticallyStable(st){return !!st.governmentFormed&&st.governmentStatus==='IN_OFFICE'&&!fdiInitialConditions(st)&&st.publicFinance.arrearsB<=1e-8&&!(st.darkPolitics?.exposedTurn===st.turnCount)&&(st.securityOps?.operations||[]).every(o=>!o.exposed||o.resolvedTurn!==st.turnCount);}
 function fdiRiskSignature(st){return JSON.stringify([fdiGovernmentKey(st),st.streetProtests?.counter||0,st.darkPolitics?.exposedTurn??null,(st.securityOps?.operations||[]).filter(o=>o.exposed).map(o=>o.id).sort(),st.publicFinance.arrearsB]);}
 function fdiStableWeeks(st){return fdiPoliticallyStable(st)&&st.foreignInvestments?.stability?.riskSignature===fdiRiskSignature(st)?st.foreignInvestments.stability.weeks:0;}
@@ -188,13 +188,45 @@ function validateForeignInvestments(st){
     });if(db.revision!==actions||db.attractionCampaigns.filter(c=>c.status==='ACTIVE').length>1)fail();
 }
 
+function investorServicePlan(st,id,min){
+ const row=sectorManagementRow(st,id),active=SECTOR_MANAGEMENT_DEFS[id].filter(c=>!c.expanded||sectorManagementLevel(row,c.id,true)!==3);
+ const current=fdiDevelopment(st)[id];
+ if(current>=min)return {ok:true,label:'Kushti u plotësua'};
+ if(!current||sectorManagementRawAverage(st,id)<sectorManagementUncappedAverage(st,id))return {label:'Zgjidh bllokimin e sektorit'};
+ const draft={},planned=c=>draft[c.id]??sectorManagementLevel(row,c.id);
+ let needed=Math.ceil((min-lawServiceBonus(st,id))*active.length-1e-8)-active.reduce((n,c)=>n+planned(c),0);
+ if(needed<=0)return {label:row?.status==='PENDING'?'Në pritje të pagesës javore':'Kontrollo financimin e shërbimeve'};
+ const available=active.filter(c=>!c.expanded);
+ while(needed>0){
+  const c=available.filter(c=>planned(c)<sectorManagementCap(st,id,c.id)).sort((a,b)=>planned(a)-planned(b))[0];
+  if(!c)break;
+  draft[c.id]=planned(c)+1;needed--;
+ }
+ if(Object.keys(draft).length){
+  const q=sectorQualityQuote(st,id,draft);
+  if(!q||q.reason)return {label:q?.reason||'Shqyrto financimin'};
+  return {q,label:'Financo '+available.filter(c=>draft[c.id]).map(c=>c.label).join(', ')+' · +'+sectorManagementMoney(q.costs.publicB-q.old.publicB)+'/javë'+(needed?' · pastaj duhet ndërtim':'')+(q.warning?' · '+q.warning:'')};
+ }
+ const site=available.find(c=>sectorManagementCap(st,id,c.id)<10&&!row?.buildings.some(p=>p.categoryId===c.id&&p.status==='ACTIVE'));
+ return site?{site:site.id,label:'Hap ofertat për '+site.building+' · '+site.weeks+' javë'}:{label:'Kontrollo punimet në vazhdim'};
+}
+function resolveInvestorService(id,min){
+ const plan=investorServicePlan(state,id,min);
+ if(plan.q){
+  const ok=applySectorQuality(plan.q);
+  if(ok)showToast('Financimi u planifikua. Kushti rivlerësohet pas pagesës javore.');
+  return ok;
+ }
+ openSectorManagement(id);if(plan.site)previewSectorConstruction(plan.site);
+}
 function fdiSectorLinks(i,metrics){
-    const primary=FDI_FAMILIES[i.family].primary;
-    return '<div class="candidate-actions">'+[['sec_edu',i.education],['sec_police',i.security],[primary,i.primary]].map(([id,min])=>{
-        const strict=i.tier===4&&id!==primary,ok=strict?metrics[id]>8:metrics[id]>=min;
-        const label=state.stateSectors.find(s=>s.id===id).name.replace(/^\d+\.\s*/,'');
-        return `<button class="btn-top" onclick="openSectorManagement('${id}')">${ok?'✓ ':'Rrit '}${catalogEscape(label)} · ${metrics[id].toFixed(2)} ★ (${strict?'mbi 8':'min. '+min})</button>`;
-    }).join('')+'</div>';
+ const targets={sec_edu:i.tier===4?8.001:i.education,sec_police:i.tier===4?8.001:i.security};
+ const primary=FDI_FAMILIES[i.family].primary;
+ targets[primary]=Math.max(targets[primary]||0,i.primary);
+ return '<div class="candidate-actions">'+Object.entries(targets).map(([id,min])=>{
+  const plan=investorServicePlan(state,id,min),name=state.stateSectors.find(s=>s.id===id).name.replace(/^\d+\.\s*/,'');
+  return '<button class="btn-top" '+(plan.ok?'disabled':'')+' onclick="resolveInvestorService(\''+id+'\','+min+')">'+catalogEscape(name+' · '+(plan.ok?'✓ ':'')+plan.label)+'</button>';
+ }).join('')+'</div>';
 }
 function fdiMonthlyPanel(db){
     const last=state.publicFinance.ledger.findLast(r=>r.source==='IHD: tatimet mujore');
@@ -219,7 +251,7 @@ function fdiOfferPreview(i,b){
 }
 function fdiBidderCard(b,db){
     const i=fdiBidderTerms(b),f=FDI_FAMILIES[i.family],e=catalogEscape,metrics=fdiDevelopment(state),negotiating=b.status==='NEGOTIATING',hidden=b.status==='HIDDEN',law=state.laws.find(l=>l.id===b.taxLawId),reason=negotiating?bidderSigningReason(b,state):'';
-    const minimum=n=>n>8&&n<8.1?'mbi 8':n;
+
     let html='<article class="card fdi-mega-card fdi-status-'+b.status.toLowerCase()+'" data-bidder="'+b.id+'"><div class="fdi-company-heading"><span class="fdi-company-icon" aria-hidden="true">'+(b.revealed?f.icon:'❓')+'</span><div><span class="fdi-eyebrow">'+(b.revealed?'Tier '+i.tier+' · '+e(i.country):'Identitet i pazbuluar')+'</span><h3>'+e(fdiBidderTitle(b))+'</h3></div><span class="tag">'+({HIDDEN:'Profil anonim',NEGOTIATING:'Negociatë',SIGNED:'Nënshkruar',COMPLETED:'Realizuar',FAILED:'Dështuar',REJECTED:'Refuzuar',EXPIRED:'Skaduar'})[b.status]+'</span></div>';
     html+=investorSteps(b);
     if(hidden||negotiating)html+=fdiOfferPreview(i,b);
@@ -227,13 +259,13 @@ function fdiBidderCard(b,db){
     if(hidden||negotiating||b.status==='SIGNED')html+=fdiSectorLinks(i,metrics);
     if(!b.revealed)html+='<p>'+e(f.anonymous)+'</p><p>Emri dhe projekti i saktë zbulohen në nënshkrim.</p>';
     else html+='<div class="fdi-project-metrics"><div><span>Kapital privat</span><strong>'+fdiMoney(i.capitalB)+'</strong></div><div><span>Punë pas realizimit</span><strong>+'+i.jobs.toLocaleString('sq-AL')+'</strong></div><div><span>Tatim sipas kontratës / muaj</span><strong>+'+fdiExactMoney(i.weeklyTaxB*4)+'</strong></div></div><p>'+e(i.project)+'. Lehtësimi '+Math.round(i.relief*100)+'% është përfshirë në tatimin neto. Përfitimet fillojnë pas '+i.executionWeeks+' javëve të realizimit privat.</p>';
-    html+='<div class="fdi-requirements"><p><strong>Kushtet e profilit</strong><br>Bashkëfinancim '+fdiMoney(i.cofinanceB)+' · Punime publike '+i.publicWeeks+' javë · Garanci stabiliteti '+i.stableWeeks+' javë.<br>Arsim: '+minimum(i.education)+' yje · Siguri: '+minimum(i.security)+' yje · '+e(state.stateSectors.find(s=>s.id===f.primary)?.name.replace(/^\d+\.\s*/,''))+' ≥'+i.primary+' yje.<br>'+(i.lawRequired?'Ligj i lehtësirave '+Math.round(i.relief*100)+'%, i miratuar me 61 vota.':'Nuk kërkohet ligj i posaçëm lehtësirash.')+'</p></div>';
+    html+='<div class="fdi-requirements"><p><strong>Kushtet e profilit</strong><br>Bashkëfinancim '+fdiMoney(i.cofinanceB)+' · Punime publike '+i.publicWeeks+' javë · Garanci stabiliteti '+i.stableWeeks+' javë.<br>'+(i.lawRequired?'Ligj i lehtësirave '+Math.round(i.relief*100)+'%, i miratuar me 61 vota.':'Nuk kërkohet ligj i posaçëm lehtësirash.')+'</p></div>';
     if(hidden)html+='<p>Profili pret vendim edhe '+Math.max(0,b.expiresTurn-state.turnCount)+' javë. Bashkëfinancimi i paguar nuk kthehet në rast dështimi.</p><div class="candidate-actions"><button class="action-btn btn-gold" onclick="startBidderNegotiation(\''+b.id+'\','+db.revision+')">Hap negociatën · '+fdiMoney(i.cofinanceB)+'</button><button class="btn-top" onclick="rejectMysteryBidder(\''+b.id+'\','+db.revision+')">Refuzo profilin</button></div>';
     if(typeof fdiSiteMarkup==='function'&&(negotiating||b.revealed))html+=fdiSiteMarkup(b);
     if(negotiating){
         html+='<div class="fdi-conditions">'+fdiCondition('Infrastruktura publike',b.infrastructureElapsed,i.publicWeeks,b.infrastructureStartedTurn===null?'Duhet nisur nga lojtari.':'Bashkëfinancimi është paguar.')+fdiCondition('Stabiliteti',b.stableWeeks,i.stableWeeks,'Protesta, skandali ose detyrimet e reja e prishin garancinë.')+fdiCondition('Ligji i lehtësirave',bidderTaxLawPassed(b,state)?1:0,1,i.lawRequired?(law?.status||'Duhet përgatitur.'):'Pa kusht ligjor të posaçëm.')+'</div><p class="fdi-deadline">'+Math.max(0,b.deadlineTurn-state.turnCount)+' javë të mbetura · '+e(diplomaticDate(b.deadlineTurn))+'</p><div class="candidate-actions">'+(b.infrastructureStartedTurn===null?'<button class="btn-top" onclick="startBidderInfrastructure(\''+b.id+'\','+db.revision+')">Nis punimet publike</button>':'')+(i.lawRequired&&!bidderTaxLawPassed(b,state)&&(!law||['FAILED','WITHDRAWN','ANNULLED'].includes(law.status))?'<button class="btn-top" onclick="proposeBidderTaxLaw(\''+b.id+'\','+db.revision+')">Përgatit ligjin e lehtësirave</button>':'')+(law?'<button class="btn-top" onclick="openBidderTaxLaw(\''+b.id+'\')">Hap ligjin</button>':'')+'<button class="action-btn btn-gold" data-sign-bidder="'+b.id+'" '+(reason?'disabled':'')+' onclick="signMysteryBidder(\''+b.id+'\','+db.revision+')">Nënshkruaj Marrëveshjen</button></div>'+(reason?'<p class="fdi-warning">'+e(reason)+'</p>':'<p class="fdi-success">Kushtet janë plotësuar. Nënshkrimi zbulon kompaninë.</p>');
     }
-    if(b.status==='SIGNED'&&!fdiBidderSectorReady(i,metrics))html+='<p class="fdi-warning">Ndërtimi është pezulluar. Rikthe yjet e kërkuara deri më '+e(diplomaticDate(b.executionDeadlineTurn))+'.</p>';
+    if(b.status==='SIGNED'&&!fdiBidderSectorReady(i,metrics))html+='<p class="fdi-warning">Ndërtimi është pezulluar. Rikthe shërbimet e kërkuara deri më '+e(diplomaticDate(b.executionDeadlineTurn))+'.</p>';
     if(b.status==='SIGNED')html+='<progress max="'+i.executionWeeks+'" value="'+b.executionElapsed+'" aria-label="Ndërtimi i investimit privat"></progress><p>Realizimi privat: '+b.executionElapsed+' / '+i.executionWeeks+' javë. Tatimet dhe punësimi nuk janë aktivizuar ende.</p>';
     if(b.status==='COMPLETED')html+='<p class="fdi-success">Investimi është realizuar. Kapitali dhe punësimi janë regjistruar një herë; tatimet arkëtohen në fund të muajit.</p>';
     if(b.status==='FAILED')html+='<p class="fdi-warning">'+e(b.failureReason)+' Bashkëfinancimi nuk kthehet. Mbështetja: '+(b.approvalAfter-b.approvalBefore).toFixed(1)+' pikë.</p>';
@@ -244,7 +276,7 @@ function renderForeignInvestments(){
     const host=document.getElementById('foreignInvestmentsPanel');if(!host||!state)return;const db=state.foreignInvestments,e=catalogEscape;
     if(!db){host.innerHTML='<h2>IHD · Tërheqje dhe Zbulim</h2><p>Tërhiqni profile anonime sipas zhvillimit të shtetit. Plotësoni kushtet dhe zbuloni investitorin në nënshkrim.</p><button class="action-btn" onclick="enableForeignInvestments()">Aktivizo agjencinë</button>';return;}
     const bidders=db.bidders||[],metrics=fdiDevelopment(state),totals=fdiMegaTotals(state),weeks=fdiStableWeeks(state),excluded=fdiExcluded(state);
-    let html='<h2>IHD \u00b7 Investime nga kompanit\u00eb</h2><div class="fdi-project-metrics"><div><span>Kapital i realizuar</span><strong>'+fdiMoney(totals.capitalB)+'</strong></div><div><span>Punë të krijuara</span><strong>'+totals.jobs.toLocaleString('sq-AL')+'</strong></div><div><span>Projekte të realizuara</span><strong>'+bidders.filter(b=>b.status==='COMPLETED').length+'</strong></div></div>'+investmentCenterMarkup()+fdiMonthlyPanel(db)+investorCashReport(state)+'<p>Arsim '+metrics.sec_edu.toFixed(1)+' ⭐ · Siguri '+metrics.sec_police.toFixed(1)+' ⭐ · IT '+metrics.sec_tech.toFixed(1)+' ⭐ · Infrastrukturë '+metrics.sec_roads.toFixed(1)+' ⭐ · Stabilitet '+weeks+' javë.</p><p class="fdi-legend-gate">Për profil global: Arsim dhe Siguri mbi 8 yje, sektori përkatës ≥8 dhe së paku 4 javë stabilitet politik. Plotësimi hap vetëm mundësinë e shortit 5%.</p>';
+    let html='<h2>IHD \u00b7 Investime nga kompanit\u00eb</h2><div class="fdi-project-metrics"><div><span>Kapital i realizuar</span><strong>'+fdiMoney(totals.capitalB)+'</strong></div><div><span>Punë të krijuara</span><strong>'+totals.jobs.toLocaleString('sq-AL')+'</strong></div><div><span>Projekte të realizuara</span><strong>'+bidders.filter(b=>b.status==='COMPLETED').length+'</strong></div></div>'+investmentCenterMarkup()+fdiMonthlyPanel(db)+investorCashReport(state)+'<p>Stabilitet politik · '+weeks+' javë. Intervali mes propozimeve të reja · '+(operatingLaw(state,'cat_investment_law')?8:12)+' javë, nëse ka kompani të lira.</p><p class="fdi-legend-gate">Për profil global: shërbime të avancuara në arsim, siguri dhe sektorin pritës dhe së paku 4 javë stabilitet politik. Plotësimi hap vetëm mundësinë e shortit 5%.</p>';
     html+='<section class="card fdi-campaign"><h3>Fushatë tërheqjeje</h3><label>Drejtimi<select id="fdiCampaignType"><option value="AUTO">Të gjithë sektorët e kualifikuar</option>'+Object.entries(FDI_FAMILIES).map(([key,f])=>'<option value="'+key+'" '+(!fdiPools(key,metrics,weeks,excluded).normal.length?'disabled':'')+'>'+e(f.label)+'</option>').join('')+'</select></label><button class="action-btn" '+((db.attractionCampaigns||[]).some(c=>c.status==='ACTIVE')||bidders.filter(b=>['HIDDEN','NEGOTIATING','SIGNED'].includes(b.status)).length>=4?'disabled':'')+' onclick="startForeignInvestmentCampaign('+db.revision+',document.getElementById(\'fdiCampaignType\').value)">Tërhiq profile · €0.50M · 3 javë</button><p>Zgjidh drejtimin, krahaso kushtet dhe hap negociatën. Kompanitë dhe ofertat janë të simuluara. Deri në 4 profile/kontrata njëkohësisht.</p>'+((db.attractionCampaigns||[]).filter(c=>c.status==='ACTIVE').map(c=>'<p>Fushata në zhvillim · '+Math.max(0,c.dueTurn-state.turnCount)+' javë të mbetura.</p>').join(''))+'</section>';
     const live=bidders.filter(b=>['HIDDEN','NEGOTIATING','SIGNED'].includes(b.status)),history=bidders.filter(b=>!['HIDDEN','NEGOTIATING','SIGNED'].includes(b.status));
     html+='<section id="fdiActiveMegaProjects"><h3>Profilet dhe marrëveshjet aktive ('+live.length+')</h3>'+(live.length?live.map(b=>fdiBidderCard(b,db)).join(''):'<p>Nisni një fushatë për të tërhequr profile anonime.</p>')+'</section>';

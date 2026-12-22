@@ -22,7 +22,7 @@ function enableHouseholdEconomy(){
 }
 function householdDemand(st,rates,employment,wage,energyCost){
     var p=st.economicPilot,x=p.productive,h=x.households;if(!h)return null;
-    var gross=householdEarnedIncome(employment,wage),net=gross*(1-rates.incomeTax/100),income=net/h.referenceNet,prices={},desired={},demand={},desiredValue=0,basketCost=0;
+    var gross=householdEarnedIncome(employment,wage),net=gross*Math.max(0,1-rates.incomeTax/100-(typeof operatingLaw==="function"&&operatingLaw(st,"cat_health_insurance") ? .015 : 0)),income=net/h.referenceNet,prices={},desired={},demand={},desiredValue=0,basketCost=0;
     if(energyCost===undefined)energyCost=p.history[0]?.energyCost??p.config.energyPrice;
     ['industry','agriculture'].forEach(function(k){
         var cost=householdProductionCost(p,k,energyCost)/h.referenceCosts[k];

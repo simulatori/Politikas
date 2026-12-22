@@ -15,7 +15,7 @@ function genericLawBenefit(l,fraction){var j=l.implementation;if(!j||j.status===
 function processGenericLaw(l){var c=l.executiveChain;if(!state.governmentFormed||courtLawFrozen(l,state)||!genericLawReady(l)||c.status!=='ACTIVE'||state.turnCount<=c.startedTurn)return;if(typeof streetSectorBlocked==='function'&&streetSectorBlocked(l.sector,state.turnCount,state))return;c.elapsed++;if(c.elapsed>=c.weeks){genericLawBenefit(l,1);c.status='COMPLETED';c.completedTurn=state.turnCount;state.historyLog.unshift('Zbatimi u përfundua: '+l.title);}}
 function validateGenericLaw(l,st){var c=l.executiveChain,bad=()=>{throw Error('Zbatimi standard i ligjit është i pavlefshëm.');};if(l.status!=='PASSED'||c.version!==2||c.kind!=='GENERIC'||executiveLawKind(l)!==null||c.template!==genericLawTemplate(l)||!['PENDING','ACTIVE','COMPLETED'].includes(c.status)||!Number.isInteger(c.lastTurn)||c.lastTurn<0||c.lastTurn>st.turnCount||!Number.isInteger(c.elapsed)||c.elapsed<0||!(c.profile===null||c.template==='ECONOMY'&&Object.hasOwn(GENERIC_PROFILES,c.profile)))bad();if(c.status==='PENDING'){if(c.speed!==null||c.startedTurn!==null||c.completedTurn!==null||c.weeks!==null||c.delayWeeks!==0||c.elapsed!==0||c.paymentId!==null||c.costB!==0||c.bonusGranted!==false)bad();return;}if(!genericLawReady(l)||!['STANDARD','FAST'].includes(c.speed)||c.template==='ECONOMY'&&!c.profile||!Number.isInteger(c.startedTurn)||c.startedTurn<0||c.startedTurn>st.turnCount||c.elapsed>st.turnCount-c.startedTurn||![0,2].includes(c.delayWeeks)||c.delayWeeks&&!(c.speed==='FAST'&&c.template==='DIRECTIVE')||c.weeks!==(c.speed==='FAST'?2:4)+c.delayWeeks||c.elapsed>c.weeks||c.status==='ACTIVE'&&c.elapsed>=c.weeks||c.status==='COMPLETED'&&(c.elapsed!==c.weeks||!Number.isInteger(c.completedTurn)||c.completedTurn<c.startedTurn||c.completedTurn>st.turnCount)||c.status==='ACTIVE'&&c.completedTurn!==null)bad();if(c.speed==='FAST'){var r=st.publicFinance.ledger.find(r=>r.id===c.paymentId);if(c.costB!==genericFastCost(l)||c.bonusGranted!==true||!r||r.source!=='Zbatim i përshpejtuar: '+l.id||r.type!=='EXPENSE'||r.turn!==c.startedTurn||Math.abs(r.amountB+c.costB)>1e-8)bad();}else if(c.costB!==0||c.paymentId!==null||c.bonusGranted!==false)bad();}
 function renderGenericLaw(l,allowed){var c=l.executiveChain,e=catalogEscape,frozen=courtLawFrozen(l,state),ready=genericLawReady(l),disabled=!allowed||frozen||!ready;function button(label,choice){return '<button class="action-btn" '+(disabled?'disabled':'')+' onclick="chooseGenericLaw(\''+e(l.id)+'\',\''+choice+'\')">'+e(label)+'</button>';}
-    return '<article class="card executive-law"><h3>'+e(l.title)+'</h3><p>'+(frozen?'Pezulluar nga Gjykata':!ready?'Në pritje të financimit':c.status==='COMPLETED'?'Zbatimi u përfundua':c.status==='ACTIVE'?'Zbatimi në vazhdim':'Kërkohet vendim')+'</p>'+(!ready&&!l.implementation?'<button class="action-btn" '+(!allowed||frozen?'disabled':'')+' onclick="fundGenericLaw(\''+e(l.id)+'\')">Financo zbatimin</button>':'')+'<h4>'+({ECONOMY:'Caktimi i Bordit Mbikëqyrës',DIRECTIVE:'Shpërndarja e Udhëzimit Administrativ',GENERAL:'Miratimi i Planit të Zbatimit'})[c.template]+'</h4>'+(c.profile?'<p>Bordi: '+e(GENERIC_PROFILES[c.profile])+'</p>':'')+(c.status==='PENDING'?(c.template==='ECONOMY'&&!c.profile?Object.entries(GENERIC_PROFILES).map(([k,v])=>button(v,k)).join('')+'<p>Eksperti: +2 kredibilitet. Partiaku: −2 marrëdhënie BE, −3 kredibilitet. Biznesmeni: +2 Bizneset, −1 Sektori Publik.</p>':button('Zbatimi Standard · 4 javë · pa kosto shtesë','STANDARD')+button('Zbatimi i Përshpejtuar · 2 javë · '+enterpriseMoney(genericFastCost(l)),'FAST')+'<p>Përshpejtimi jep +1 mbështetje dhe 25% të përfitimit teknik të mbetur menjëherë; zemëron opozitën. Udhëzimet kanë 25% rrezik vonese prej 2 javësh.</p>'):'<progress max="'+c.weeks+'" value="'+c.elapsed+'"></progress><p>'+c.elapsed+' / '+c.weeks+' javë'+(c.delayWeeks?' · Vonesë administrative: +2 javë':'')+'</p>')+'</article>';
+    return '<article class="card executive-law"><h3>'+e(l.title)+'</h3>'+lawOutcomeMarkup(l)+'<p>'+(frozen?'Pezulluar nga Gjykata':!ready?'Në pritje të financimit':c.status==='COMPLETED'?'Zbatimi u përfundua':c.status==='ACTIVE'?'Zbatimi në vazhdim':'Kërkohet vendim')+'</p>'+(!ready&&!l.implementation?'<button class="action-btn" '+(!allowed||frozen?'disabled':'')+' onclick="fundGenericLaw(\''+e(l.id)+'\')">Financo zbatimin</button>':'')+'<h4>'+({ECONOMY:'Caktimi i Bordit Mbikëqyrës',DIRECTIVE:'Shpërndarja e Udhëzimit Administrativ',GENERAL:'Miratimi i Planit të Zbatimit'})[c.template]+'</h4>'+(c.profile?'<p>Bordi: '+e(GENERIC_PROFILES[c.profile])+'</p>':'')+(c.status==='PENDING'?(c.template==='ECONOMY'&&!c.profile?Object.entries(GENERIC_PROFILES).map(([k,v])=>button(v,k)).join('')+'<p>Eksperti: +2 kredibilitet. Partiaku: −2 marrëdhënie BE, −3 kredibilitet. Biznesmeni: +2 Bizneset, −1 Sektori Publik.</p>':button('Zbatimi Standard · 4 javë · pa kosto shtesë','STANDARD')+button('Zbatimi i Përshpejtuar · 2 javë · '+enterpriseMoney(genericFastCost(l)),'FAST')+'<p>Përshpejtimi jep +1 mbështetje dhe 25% të përfitimit teknik të mbetur menjëherë; zemëron opozitën. Udhëzimet kanë 25% rrezik vonese prej 2 javësh.</p>'):'<progress max="'+c.weeks+'" value="'+c.elapsed+'"></progress><p>'+c.elapsed+' / '+c.weeks+' javë'+(c.delayWeeks?' · Vonesë administrative: +2 javë':'')+'</p>')+'</article>';
 }
 const EXECUTIVE_OPTIONS={INDEPENDENT:{label:'Ekspert i Pavarur',weeks:8,revenueB:.006,eu:6},MILITANT:{label:'Militant Partiak',weeks:2,revenueB:.018,eu:-12},USA:{label:'Negocio me SHBA-në',weeks:6,ally:5},EU:{label:'Negocio me partnerët e BE-së',weeks:4,ally:5}};
 function executiveLawKind(l){if(l.id==='law_vetting_bureau'||['cat_vetting_law','cat_confiscation'].includes(l.catalogId))return 'BUREAU';if(l.id==='law_fsk_defense_fund'||l.catalogId==='cat_defense_fund')return 'FSK';if(l.id==='law_civil_code')return 'CIVIL';return null;}
@@ -30,8 +30,8 @@ function chooseExecutiveLaw(id,choice){return governmentCrisisCommit(function(){
 function processLawImplementationWeek(){processBureauBattleWeek();migrateLawImplementation(state);state.laws.forEach(l=>{var c=l.executiveChain;if(!c||c.lastTurn>=state.turnCount)return;c.lastTurn=state.turnCount;if(typeof socioLawQueued==='function'&&socioLawQueued(l,state))return;if(c.kind==='GENERIC'){if(!sovereignLaw(l))processGenericLaw(l);return;}if(!state.governmentFormed||courtLawFrozen(l,state)||!l.implementation)return;if(c.kind==='CIVIL'){executiveCivilEvent(l);completeExecutivePress(l);return;}if(c.status!=='ACTIVE'||state.turnCount<=c.startedTurn)return;if(l.strategicFinance?.kind==='CONFISCATION'&&!justiceReformCompleted(state))return;c.elapsed++;var o=EXECUTIVE_OPTIONS[c.choice];if(c.elapsed<o.weeks)return;if(c.kind==='BUREAU'&&l.bureauBattle?.confiscationReceipt)c.ledgerId=l.bureauBattle.confiscationReceipt;else if(c.kind==='BUREAU'){var source='Konfiskime të simuluara: '+l.id;fiscalSetBalance(state,'budgetTotalB',fiscalRound(state.budgetTotalB+strategicBureauRecovery(l,o.revenueB)),source,'REVENUE');c.ledgerId=state.publicFinance.ledger.at(-1).id;}syncStrategicBureauReceipt(l);c.status='COMPLETED';c.completedTurn=state.turnCount;state.historyLog.unshift('Zinxhiri ekzekutiv u përfundua: '+l.title);});}
 function completeExecutivePress(l){var c=l.executiveChain;if(c?.status==='PRESS'&&state.governance?.pressEvents.some(e=>e.key===c.pressKey&&e.answered)){c.status='COMPLETED';c.completedTurn=state.turnCount;}}
 function executiveLawPassed(l){migrateLawImplementation(state);activateStrategicLaw(l);if(l.executiveChain?.kind==='CIVIL')executiveCivilEvent(l);}
-function validateLawImplementation(st){st.laws.forEach(l=>{var c=l.executiveChain;if(!c)return;if(c.kind==='GENERIC'){validateGenericLaw(l,st);return;}var bad=()=>{throw Error('Zinxhiri ekzekutiv i ligjit është i pavlefshëm.');};if(l.status!=='PASSED'||c.version!==1||c.kind!==executiveLawKind(l)||!['PENDING','ACTIVE','PRESS','COMPLETED'].includes(c.status)||!Number.isInteger(c.lastTurn)||c.lastTurn<0||c.lastTurn>st.turnCount||!Number.isInteger(c.elapsed)||c.elapsed<0||c.conservativeSupport!==(c.kind==='CIVIL'&&c.status!=='PENDING'?40:60))bad();if(c.status==='PENDING'){if(c.choice!==null||c.startedTurn!==null||c.completedTurn!==null||c.elapsed!==0||c.ledgerId!==null||c.pressKey!==null)bad();return;}if(!Number.isInteger(c.startedTurn)||c.startedTurn<0||c.startedTurn>st.turnCount||!l.implementation)bad();if(c.kind==='CIVIL'){if(c.choice!==null||!['PRESS','COMPLETED'].includes(c.status)||c.pressKey!=='civil-implementation:'+l.id||!st.governance?.pressEvents.some(e=>e.key===c.pressKey)||c.elapsed!==0)bad();}else{if(!(c.kind==='BUREAU'&&['INDEPENDENT','MILITANT'].includes(c.choice)||c.kind==='FSK'&&['USA','EU'].includes(c.choice)))bad();var o=EXECUTIVE_OPTIONS[c.choice];if(!['ACTIVE','COMPLETED'].includes(c.status)||c.pressKey!==null||c.elapsed>st.turnCount-c.startedTurn||c.elapsed>o.weeks||c.status==='COMPLETED'&&c.elapsed!==o.weeks||c.status==='ACTIVE'&&c.elapsed>=o.weeks)bad();if(c.status==='COMPLETED'&&c.kind==='BUREAU'){var r=st.publicFinance.ledger.find(r=>r.id===c.ledgerId);if(!r||r.type!=='REVENUE'||r.source!=='Konfiskime të simuluara: '+l.id||r.turn!==(l.bureauBattle?.confiscationReceipt?st.constitutionalCourt.cases.find(x=>x.id===l.bureauBattle.courtId).verdictTurn:c.completedTurn)||Math.abs(r.amountB-(l.bureauBattle?.confiscationReceipt ? strategicBureauRecovery(l,.04,st) : strategicBureauRecovery(l,o.revenueB,st)))>1e-8)bad();}else if(c.ledgerId!==null)bad();}if(c.kind==='CIVIL'&&c.status==='COMPLETED'&&!st.governance.pressEvents.some(e=>e.key===c.pressKey&&e.answered))bad();if(c.status==='COMPLETED'? !Number.isInteger(c.completedTurn)||c.completedTurn<c.startedTurn||c.completedTurn>st.turnCount:c.completedTurn!==null)bad();});}
-function renderLawImplementation(){var host=document.getElementById('lawImplementationTracker');if(!host)return;var e=catalogEscape,allowed=agendaExecutive()&&!governmentCrisisPending();host.innerHTML='<div class="card"><h2>Zbatimi i Ligjeve</h2><p>Miratimi → financimi → vendimet ekzekutive → funksionalizimi.</p></div>'+state.laws.filter(l=>l.status==='PASSED'&&!courtMajorPending(l,state)).map(l=>{var c=l.executiveChain;if(sovereignLaw(l))return '<article class="card"><h3>'+e(l.title)+'</h3><button class="action-btn" onclick="openSovereignFund()">Hap AKP / Fondin Sovran</button></article>';if(c?.kind==='GENERIC')return renderGenericLaw(l,allowed);var frozen=courtLawFrozen(l,state),html='<article class="card executive-law"><h3>'+e(l.title)+'</h3><p>'+(frozen?'Pezulluar nga Gjykata':!l.implementation?'Në pritje të financimit':c?.status==='COMPLETED'?'Hapat ekzekutivë u përfunduan':c?.status==='PENDING'?'Kërkohet vendim ekzekutiv':c?.status==='PRESS'?'Kërkohet Konferencë për Shtyp':c?.status==='ACTIVE'?'Në zbatim':'Zbatim standard')+'</p>';if(!l.implementation&&!frozen&&l.legalEffectMode!=='PROCEDURAL')html+='<button class="action-btn" '+(!allowed?'disabled':'')+' onclick="fundClearedCourtLaw(\''+e(l.id)+'\')">Financo zbatimin</button>';if(c?.status==='PENDING'&&c.kind!=='CIVIL'){html+='<h4>'+(c.kind==='BUREAU'?'Zgjedhja e Drejtorit':'Prokurimi konfidencial · fondi ekzistues €180M')+'</h4>';var choices=c.kind==='BUREAU'?['INDEPENDENT','MILITANT']:['USA','EU'];html+=choices.map(k=>'<button class="action-btn" '+(!allowed||frozen||!l.implementation?'disabled':'')+' onclick="chooseExecutiveLaw(\''+e(l.id)+'\',\''+k+'\')">'+e(EXECUTIVE_OPTIONS[k].label)+' · '+EXECUTIVE_OPTIONS[k].weeks+' javë</button>').join('');html+='<p>'+(c.kind==='BUREAU'&&l.bureauBattle?.confiscationReceipt?'Goditja e Madhe arkëtoi €40M. Drejtori vazhdon punën pa një pagesë të dytë konfiskimi.':c.kind==='BUREAU'?(l.strategicFinance?.kind==='CONFISCATION'?'Drejtori zgjedhet ketu. Pas Vettingut, rikuperimi eshte \u20ac150M, vetem nje here; rruga partiake ruan rrezikun e skandalit.':'Eksperti: +6 marrëdhënie BE, €6M pas 8 javësh. Militanti: €18M pas 2 javësh, −12 marrëdhënie BE, −4 mbështetje dhe pezullim grantesh 4 javë.'):'Partneri i zgjedhur: +5 marrëdhënie; aleati tjetër: −2. Nuk zbritet sërish fondi i ligjit.')+'</p>';}if(c?.status==='ACTIVE')html+='<progress max="'+EXECUTIVE_OPTIONS[c.choice].weeks+'" value="'+c.elapsed+'"></progress><p>'+c.elapsed+' / '+EXECUTIVE_OPTIONS[c.choice].weeks+' javë</p>';if(c?.status==='PRESS'){var p=state.governance?.pressEvents.find(p=>p.key===c.pressKey&&!p.answered);if(p)html+='<button class="action-btn" '+(!allowed||frozen?'disabled':'')+' onclick="openCrisisPress(\''+p.id+'\')">Thirr Konferencë</button>';}return html+'<p>Zbatimi teknik: '+Math.round(l.implementation?.progress||0)+'%</p></article>';}).join('')+(!state.laws.some(l=>l.status==='PASSED')?'<p>Nuk ka ligje të miratuara.</p>':'');}
+function validateLawImplementation(st){st.laws.forEach(l=>{validateLawService(l,st);var c=l.executiveChain;if(!c)return;if(c.kind==='GENERIC'){validateGenericLaw(l,st);return;}var bad=()=>{throw Error('Zinxhiri ekzekutiv i ligjit është i pavlefshëm.');};if(l.status!=='PASSED'||c.version!==1||c.kind!==executiveLawKind(l)||!['PENDING','ACTIVE','PRESS','COMPLETED'].includes(c.status)||!Number.isInteger(c.lastTurn)||c.lastTurn<0||c.lastTurn>st.turnCount||!Number.isInteger(c.elapsed)||c.elapsed<0||c.conservativeSupport!==(c.kind==='CIVIL'&&c.status!=='PENDING'?40:60))bad();if(c.status==='PENDING'){if(c.choice!==null||c.startedTurn!==null||c.completedTurn!==null||c.elapsed!==0||c.ledgerId!==null||c.pressKey!==null)bad();return;}if(!Number.isInteger(c.startedTurn)||c.startedTurn<0||c.startedTurn>st.turnCount||!l.implementation)bad();if(c.kind==='CIVIL'){if(c.choice!==null||!['PRESS','COMPLETED'].includes(c.status)||c.pressKey!=='civil-implementation:'+l.id||!st.governance?.pressEvents.some(e=>e.key===c.pressKey)||c.elapsed!==0)bad();}else{if(!(c.kind==='BUREAU'&&['INDEPENDENT','MILITANT'].includes(c.choice)||c.kind==='FSK'&&['USA','EU'].includes(c.choice)))bad();var o=EXECUTIVE_OPTIONS[c.choice];if(!['ACTIVE','COMPLETED'].includes(c.status)||c.pressKey!==null||c.elapsed>st.turnCount-c.startedTurn||c.elapsed>o.weeks||c.status==='COMPLETED'&&c.elapsed!==o.weeks||c.status==='ACTIVE'&&c.elapsed>=o.weeks)bad();if(c.status==='COMPLETED'&&c.kind==='BUREAU'){var r=st.publicFinance.ledger.find(r=>r.id===c.ledgerId);if(!r||r.type!=='REVENUE'||r.source!=='Konfiskime të simuluara: '+l.id||r.turn!==(l.bureauBattle?.confiscationReceipt?st.constitutionalCourt.cases.find(x=>x.id===l.bureauBattle.courtId).verdictTurn:c.completedTurn)||Math.abs(r.amountB-(l.bureauBattle?.confiscationReceipt ? strategicBureauRecovery(l,.04,st) : strategicBureauRecovery(l,o.revenueB,st)))>1e-8)bad();}else if(c.ledgerId!==null)bad();}if(c.kind==='CIVIL'&&c.status==='COMPLETED'&&!st.governance.pressEvents.some(e=>e.key===c.pressKey&&e.answered))bad();if(c.status==='COMPLETED'? !Number.isInteger(c.completedTurn)||c.completedTurn<c.startedTurn||c.completedTurn>st.turnCount:c.completedTurn!==null)bad();});}
+function renderLawImplementation(){var host=document.getElementById('lawImplementationTracker');if(!host)return;var e=catalogEscape,allowed=agendaExecutive()&&!governmentCrisisPending();host.innerHTML='<div class="card"><h2>Zbatimi i Ligjeve</h2><p>Miratimi → financimi → vendimet ekzekutive → funksionalizimi.</p>'+lawWeeklySummary(state)+'</div>'+state.laws.filter(l=>l.status==='PASSED'&&!courtMajorPending(l,state)).map(l=>{var c=l.executiveChain;if(sovereignLaw(l))return '<article class="card"><h3>'+e(l.title)+'</h3><button class="action-btn" onclick="openSovereignFund()">Hap AKP / Fondin Sovran</button></article>';if(c?.kind==='GENERIC')return renderGenericLaw(l,allowed);var frozen=courtLawFrozen(l,state),html='<article class="card executive-law"><h3>'+e(l.title)+'</h3><p>'+(frozen?'Pezulluar nga Gjykata':!l.implementation?'Në pritje të financimit':c?.status==='COMPLETED'?'Hapat ekzekutivë u përfunduan':c?.status==='PENDING'?'Kërkohet vendim ekzekutiv':c?.status==='PRESS'?'Kërkohet Konferencë për Shtyp':c?.status==='ACTIVE'?'Në zbatim':'Zbatim standard')+'</p>';if(!l.implementation&&!frozen&&l.legalEffectMode!=='PROCEDURAL')html+='<button class="action-btn" '+(!allowed?'disabled':'')+' onclick="fundClearedCourtLaw(\''+e(l.id)+'\')">Financo zbatimin</button>';if(c?.status==='PENDING'&&c.kind!=='CIVIL'){html+='<h4>'+(c.kind==='BUREAU'?'Zgjedhja e Drejtorit':'Prokurimi konfidencial · fondi ekzistues €180M')+'</h4>';var choices=c.kind==='BUREAU'?['INDEPENDENT','MILITANT']:['USA','EU'];html+=choices.map(k=>'<button class="action-btn" '+(!allowed||frozen||!l.implementation?'disabled':'')+' onclick="chooseExecutiveLaw(\''+e(l.id)+'\',\''+k+'\')">'+e(EXECUTIVE_OPTIONS[k].label)+' · '+EXECUTIVE_OPTIONS[k].weeks+' javë</button>').join('');html+='<p>'+(c.kind==='BUREAU'&&l.bureauBattle?.confiscationReceipt?'Goditja e Madhe arkëtoi €40M. Drejtori vazhdon punën pa një pagesë të dytë konfiskimi.':c.kind==='BUREAU'?(l.strategicFinance?.kind==='CONFISCATION'?'Drejtori zgjedhet ketu. Pas Vettingut, rikuperimi eshte \u20ac150M, vetem nje here; rruga partiake ruan rrezikun e skandalit.':'Eksperti: +6 marrëdhënie BE, €6M pas 8 javësh. Militanti: €18M pas 2 javësh, −12 marrëdhënie BE, −4 mbështetje dhe pezullim grantesh 4 javë.'):'Partneri i zgjedhur: +5 marrëdhënie; aleati tjetër: −2. Nuk zbritet sërish fondi i ligjit.')+'</p>';}if(c?.status==='ACTIVE')html+='<progress max="'+EXECUTIVE_OPTIONS[c.choice].weeks+'" value="'+c.elapsed+'"></progress><p>'+c.elapsed+' / '+EXECUTIVE_OPTIONS[c.choice].weeks+' javë</p>';if(c?.status==='PRESS'){var p=state.governance?.pressEvents.find(p=>p.key===c.pressKey&&!p.answered);if(p)html+='<button class="action-btn" '+(!allowed||frozen?'disabled':'')+' onclick="openCrisisPress(\''+p.id+'\')">Thirr Konferencë</button>';}return html+'<p>Zbatimi teknik: '+Math.round(l.implementation?.progress||0)+'%</p></article>';}).join('')+(!state.laws.some(l=>l.status==='PASSED')?'<p>Nuk ka ligje të miratuara.</p>':'');}
 /* The oligarch confrontation belongs to the existing Bureau law, not a second Bureau. */
 function bureauLaw(st){return st.laws.find(l=>l.bureauBattle)||st.laws.find(l=>l.id==='law_vetting_bureau')||st.laws.find(l=>executiveLawKind(l)==='BUREAU');}
 function bureauBattlePending(st){var l=bureauLaw(st);return agendaExecutive(st)&&l?.bureauBattle?.status==='PENDING'&&l.bureauBattle.governmentKey===crisisGovernmentKey(st);}
@@ -84,3 +84,190 @@ function renderBureauBattle(){
     document.getElementById('bureauBattleContent').innerHTML='<h2 id="bureauBattleTitle">Populli po kërkon drejtësi!</h2><p>Draft-ligji për Konfiskimin është gati. Oligarkët kërcënojnë me bllokim të ekonomisë. Skenar i simuluar.</p><button class="action-btn" onclick="resolveBureauBattle(\'FORCE\')">Kaloje me Forcë · Injoro Komisionin e Venecias</button><p>+30 popullaritet, +25 presion. Votim real me 61 vota; pas miratimit, Kushtetuesja vendos pas 4 javësh sipas Vettingut.</p><button class="action-btn" onclick="resolveBureauBattle(\'VENICE\')">Prit Komisionin e Venecias · Rruga Evropiane</button><p>Pritje 12 javë, −15 presion dhe −15 mbështetje.</p><button class="action-btn" onclick="resolveBureauBattle(\'AMNESTY\')">Bëj Pakt të Fshehtë me Oligarkët · Amnisti</button><p>Tërhiqet ligji, +€15M, −20 popullaritet dhe rreziku i përgjimeve të paktën 60.</p>';if(!dialog.open)if(!governmentCrisisPresentationBlocked('renderBureauBattle'))dialog.showModal();
 }
 document.addEventListener('DOMContentLoaded',()=>document.getElementById('bureauBattleDialog')?.addEventListener('cancel',e=>{if(bureauBattlePending(state))e.preventDefault();}));
+
+// Scenario parameters, not statutory rates. A re-enacted law replaces the
+// previous program. The treasury remains the sole record of cash flows.
+const LAW_PROGRAMS={
+ cat_health_insurance:'Punëtori dhe punëdhënësi paguajnë nga 1.5% të pagës së simuluar. Klinikat paguhen për trajtimet e kryera. Kërkesa e pambuluar kalon në javën tjetër.',
+ cat_health_digital:'Rezervimet elektronike rrisin kapacitetin e trajtimeve me 15% dhe ulin koston administrative të sigurimit nga 5% në 3%.',
+ cat_essential_medicines:'Për çdo recetë të mbuluar shteti paguan 8 €. Furnizimi varet nga kujdesi parësor.',
+ cat_anti_informality:'Kontrollet sjellin arkëtime shtesë deri në 1% të bazës javore tatimore. Rezultati varet nga kapaciteti policor.',
+ cat_investment_law:'Kompanitë mund të dërgojnë propozime çdo 8 javë në vend të 12. Kërkohet partner i lirë dhe qeveri funksionale.',
+ cat_higher_education:'Programi universitar mbulon praktika të paguara sipas kapacitetit të arsimit. Përgatitja e punonjësve ndihmon negociatat me investitorët.',
+ cat_preuniversity:'Praktikat profesionale të financuara përmirësojnë përgatitjen e fuqisë punëtore për investitorët.',
+ cat_police_reform:'Patrullat e financuara rrisin sigurinë për investitorët dhe kapacitetin e kontrollit të informalitetit.'
+};
+// Each mandate names its existing operating service, work unit, unit cost
+// in euros, and weekly demand at the scenario's reference population.
+const LAW_MANDATES={
+ cat_sme_support:['sec_econ','grants','Garanci për kredi të NVM-ve',2500,60],
+ cat_highways:['sec_roads','expropriation','Dosje shpronësimi',500,60],
+ cat_railway:['sec_rail','rail','Inspektime të linjave funksionale',4000,10],
+ cat_anti_corruption:['sec_justice','courts','Shqyrtime të kontratave',600,35],
+ cat_environment:['sec_env','illegal_dumps','Pika të pastruara',1200,45],
+ cat_agriculture:['sec_agri','farm_grants','Fermerë të subvencionuar',180,750],
+ cat_renewable_energy:['sec_energy','green','Vlerësime të kapaciteteve të gjelbra',800,25],
+ cat_energy_strategy:['sec_energy','efficiency','Auditime të kursimit të energjisë',260,120],
+ cat_local_gov:['sec_local','e_municipality','Kërkesa komunale të digjitalizuara',4,6000],
+ cat_capital_grants:['sec_local','performance_grants','Dosje për grante kapitale',900,38],
+ cat_communities:['sec_local','services','Shërbime të përkthyera',18,1200],
+ cat_cultural_heritage:['sec_local','planning','Inspektime të trashëgimisë',500,30],
+ cat_cyber_security:['sec_tech','incident_team','Kontrolle të sigurisë së operatorëve',950,45],
+ cat_sports_law:['sec_local','staff','Seanca sportive të financuara',160,120],
+ cat_culture_fund:['sec_local','services','Bursa për artistë',400,65],
+ cat_property_tax:['sec_local','urban_permits','Prona të rivlerësuara',30,750],
+ cat_corporate_tax:['sec_econ','tax','Deklarata të verifikuara',25,1200]
+};
+function lawMandateTargets(st,id,weekly){
+ if(id==='cat_railway')return Math.min(weekly,railServiceCount(st,'passenger')+railServiceCount(st,'freight'));
+ if(id==='cat_highways')return Math.min(weekly,routeRows(st).filter(p=>p.status!=='COMPLETED').length*12);
+ if(id==='cat_anti_corruption')return Math.min(weekly,st.publicFinance.ledger.filter(p=>p.type==='CAPITAL_PAYMENT'&&p.turn===st.turnCount-1).length);
+ if(id==='cat_capital_grants')return st.municipalities.filter(m=>m.projects?.some(p=>p.status==='ACTIVE')).length;
+ return Math.round(weekly*populationFactor(st));
+}
+function lawMandateText(st,id){
+ const [sector,key,label,price]=LAW_MANDATES[id];
+ const c=SECTOR_MANAGEMENT_DEFS[sector].find(c=>c.id===key);
+ return label+' · '+price+' € për njësi. Kapaciteti varet nga shërbimi “'+c.label+'”.'+
+  (id==='cat_corporate_tax'?' Verifikimi rikuperon një pjesë të tatimit sipas normës aktuale.':'')+
+  (id==='cat_railway'?' Kërkohet linjë aktive.':'');
+}
+function operatingLaw(st,id){
+ return st.laws?.find(l=>l.catalogId===id&&l.status==='PASSED'&&l.applied&&l.implementation?.status==='COMPLETED'&&l.executiveChain?.status==='COMPLETED'&&!courtLawFrozen(l,st));
+}
+function lawServiceBonus(st,sector){
+ const ids=sector==='sec_police'?['cat_police_reform']:sector==='sec_edu'?['cat_preuniversity','cat_higher_education']:[];
+ return ids.reduce((n,id)=>{
+  const r=operatingLaw(st,id)?.serviceReport;
+  return n+(r?.units>0&&r.turn>=st.turnCount-1 ? .5 : 0);
+ },0);
+}
+function processLawServices(st){
+ const turn=st.turnCount, cash=()=>Math.max(0,st.budgetTotalB);
+ const level=id=>sectorManagementAverage(st,id);
+ const workers=Math.max(0,populationWorkforce(st)-populationUnemployed(st));
+ const run=(id,plan)=>{
+  const law=operatingLaw(st,'cat_'+id);
+  if(!law||law.serviceReport?.turn>=turn)return;
+  const old=law.serviceReport, q=plan(old);let income=fiscalRound(q.income||0);
+  const source='Zbatimi: '+law.title;
+  if(income)fiscalSetBalance(st,'budgetTotalB',fiscalRound(cash()+income),source,'REVENUE');
+  const overhead=Math.min(cash(),fiscalRound(q.overhead||0));
+  const units=Math.min(q.capacity,q.demand,Math.max(0,Math.floor((cash()-overhead)*1e9/q.price)));
+  const cost=fiscalRound(overhead+units*q.price/1e9);
+  if(cost)fiscalSetBalance(st,'budgetTotalB',Math.max(0,fiscalRound(cash()-cost)),source,'EXPENSE');
+  if(id==='corporate_tax'&&units>0){
+   income=fiscalRound(units*500*Math.max(0,st.taxPolicy.corporateTax)/100/1e9);
+   if(income)fiscalSetBalance(st,'budgetTotalB',fiscalRound(cash()+income),source,'REVENUE');
+  }
+  law.serviceReport={turn,income,cost,units,label:q.label,demand:q.demand,capacity:q.capacity,
+   waiting:q.demand-units,totalIncome:fiscalRound((old?.totalIncome||0)+income),totalCost:fiscalRound((old?.totalCost||0)+cost)};
+  if(!old)st.historyLog.unshift('Filloi shërbimi javor • '+law.title);
+ };
+ for(const [id,sector,price] of [['police_reform','sec_police',100],['higher_education','sec_edu',60],['preuniversity','sec_edu',40]]){
+  run(id,()=>({label:sector==='sec_edu'?'Praktikantë':'Patrulla',price,demand:1000,capacity:Math.floor(level(sector)*100)}));
+ }
+ run('anti_informality',()=>{const count=Math.floor(Math.min(10,level('sec_police')+lawServiceBonus(st,'sec_police'))*100);
+  return {label:'Kontrolle',price:50,demand:count,capacity:count,income:Math.max(0,st.taxRevenueB)/FISCAL_WEEKS*count/100000};});
+ for(const [id,[sector,key,label,price,weekly]] of Object.entries(LAW_MANDATES)){
+  run(id.slice(4),()=>{
+   const demand=lawMandateTargets(st,id,weekly);
+   const service=sectorManagementLevel(sectorManagementRow(st,sector),key,true);
+   const capacity=Math.floor(weekly*Math.min(1,Math.min(service,level(sector))/5));
+   return {label,price,capacity,demand};
+  });
+ }
+ const health=level('sec_health'),row=sectorManagementRow(st,'sec_health');
+ const sites=key=>(row?.buildings||[]).filter(p=>p.categoryId===key&&p.status==='COMPLETED'&&commissionOpen(st,'BUILD|'+p.id)).length;
+ const base=health?Math.floor(health*1800+sites('insurance')*750+sectorExpansionStrength(st,'sec_health','insurance')*150+sites('primary')*1200+sites('hospitals')*3500):0;
+ run('health_digital',()=>({label:'Rezervime elektronike',price:2,demand:Math.floor(base*.15),capacity:Math.floor(base*.15)}));
+ const digital=operatingLaw(st,'cat_health_digital')?.serviceReport?.units||0;
+ run('health_insurance',old=>{
+  const income=workers*600*12/FISCAL_WEEKS*.03/1e9;
+  return {label:'Trajtime',income,overhead:income*(digital ? .03 : .05),price:180,
+   demand:Math.ceil(workers*.02)+(old?.waiting||0),capacity:base+digital};
+ });
+ run('essential_medicines',()=>({label:'Receta',price:8,demand:Math.ceil(workers*.03),
+  capacity:Math.floor(health*2400+sites('primary')*1800)}));
+}
+function lawOutcomeMarkup(l){
+ const service=proceduralService(state,l);if(service)return proceduralServiceMarkup(service);
+ const mandate=LAW_MANDATES[l.catalogId];const text=mandate?lawMandateText(state,l.catalogId):LAW_PROGRAMS[l.catalogId];if(!text)return '';
+ const live=operatingLaw(state,l.catalogId)===l,r=l.serviceReport,m=value=>Math.round(value*1e9).toLocaleString('sq-AL')+' €';
+ let html='<section class="law-results"><strong>'+(live?'Në fuqi':'Pas financimit dhe zbatimit')+'</strong><p>'+text+'</p>';
+ if(l.catalogId==='cat_health_insurance')html+='<small>Modeli i lojës • pagë 600 €/muaj · 180 €/trajtim · administrim 3–5%. Pas hapjes, qendra shëndetësore shton 1 200 vende, spitali 3 500 dhe SISH 750 në javë.</small>';
+ if(r)html+='<p><b>Java '+r.turn+' · '+catalogEscape(r.label)+' '+r.units.toLocaleString('sq-AL')+' / '+r.demand.toLocaleString('sq-AL')+'</b> · Kapaciteti '+r.capacity+'</p><p>Arkëtime '+m(r.income)+' · Pagesa '+m(r.cost)+' · Neto '+m(r.income-r.cost)+'</p><p>Që nga fillimi · Të hyra '+m(r.totalIncome)+' · Shpenzime '+m(r.totalCost)+'</p>';
+ if(live&&mandate&&r?.waiting&&agendaExecutive()){
+  const [sector,key]=mandate;
+  html+='<button class="btn-top" onclick="reviewLawService(\''+sector+'\',\''+key+'\')">Shqyrto rritjen e kapacitetit</button>';
+ }
+ if(live&&r?.waiting&&l.catalogId==='cat_health_insurance'){
+  html+='<p>'+r.waiting+' trajtime në pritje. '+(r.units<Math.min(r.demand,r.capacity)?'Mungojnë para në arkë.':'Zgjero kapacitetin e trajtimit.')+'</p>';
+  if(agendaExecutive())html+='<button class="btn-top" onclick="reviewHealthCapacity()">Shqyrto spitalin e ri · +3 500 trajtime/javë</button>';
+ }
+ return html+'</section>';
+}
+function reviewLawService(id,key){
+ toggleModal('interactiveActionModal',false);
+ openSectorManagement(id);
+ const current=sectorManagementLevel(sectorManagementRow(state,id),key);
+ if(current<sectorManagementCap(state,id,key))selectSectorQuality(key,current+1);
+ else previewSectorConstruction(key);
+}
+function reviewHealthCapacity(){
+ toggleModal('interactiveActionModal',false);openSectorManagement('sec_health');previewSectorConstruction('hospitals');
+}
+function validateLawService(l,st){
+ const r=l.serviceReport;if(r===undefined)return;
+ if(!r||r.turn>st.turnCount||!Number.isInteger(r.turn)||r.turn<0||
+  ![r.income,r.cost,r.totalIncome,r.totalCost].every(v=>Number.isFinite(v)&&v>=0)||
+  r.totalIncome<r.income||r.totalCost<r.cost||
+  ![r.units,r.demand,r.capacity,r.waiting].every(v=>Number.isSafeInteger(v)&&v>=0)||
+  r.units>r.capacity||r.waiting!==r.demand-r.units||typeof r.label!=='string')
+   throw Error('Raporti i zbatimit nuk përputhet me shërbimet.');
+}
+function lawWeeklySummary(st){
+ const reports=st.laws.map(l=>l.serviceReport).filter(r=>r?.turn===st.turnCount);
+ if(!reports.length)return '';
+ const sum=k=>reports.reduce((n,r)=>n+r[k],0);
+ return '<p><strong>Java '+st.turnCount+' · '+reports.length+' programe</strong></p><p>Të hyra '+enterpriseMoney(sum('income'))+' · Shpenzime '+enterpriseMoney(sum('cost'))+' · Neto '+enterpriseMoney(sum('income')-sum('cost'))+'</p>';
+}
+// Procedural acts share sector services. Count savings once per funded
+// service, even if multiple bills regulate the same work.
+const LAW_SERVICE_KEYS={
+ vocational:'secondary',inclusive_schooling:'primary',school_governance:'teachers',
+ prevention:'prevention',hospital_quality:'hospitals',
+ crime_prevention:'patrol',civil_emergency:'training',police_accountability:'investigation',border_services:'border',
+ defence_organisation:'readiness',defence_oversight:'logistics',defence_training:'training',defence_procurement:'logistics',
+ road_maintenance:'maintenance',road_standards:'safety',road_safety:'safety',road_planning:'planning',
+ energy_efficiency:'efficiency',energy_supply:'grid',energy_market:'storage',
+ digital_services:'services',personal_data:'cyber',cyber_resilience:'cyber',electronic_identity:'services',digital_administration:'skills',
+ food_safety:'food',livestock:'advice',agricultural_land:'irrigation',rural_services:'advice',
+ air_quality:'monitoring',nature_protection:'nature',environmental_review:'monitoring',urban_green:'nature',
+ employment_services:'employment',pension_reporting:'care',work_safety:'access',family_support:'care',
+ administrative_procedure:'courts',civil_service:'aid',
+ public_transport:'service',transport_safety:'rail',freight_logistics:'rail',transport_access:'access',
+ water_resources:'supply',drinking_water:'supply',sewerage:'sewage',wastewater:'sewage',water_risk:'network'
+};
+function proceduralService(st,l){
+ if(!l.catalogId?.startsWith('cat_sector_'))return;
+ const key=LAW_SERVICE_KEYS[l.catalogId.slice(11)],sector=l.sector||l.sectorId;
+ const c=SECTOR_MANAGEMENT_DEFS[sector]?.find(c=>c.id===key);if(!c)return;
+ const row=sectorManagementRow(st,sector);
+ const live=l.applied&&l.status==='PASSED'&&l.executiveChain?.status==='COMPLETED'&&!courtLawFrozen(l,st);
+ const funded=row?.status==='FUNDED'&&sectorManagementLevel(row,key,true)>3&&sectorManagementAverage(st,sector)>0;
+ const paid=funded?sectorQualityPrice(c,sectorManagementLevel(row,key,true))*(1-(sectorEffectiveGrants(st,row.grantRates)[key]||0)):0;
+ return {key,sector,label:c.label,live,funded,savings:live?fiscalRound(paid*.05):0};
+}
+function lawOperatingSavings(st){
+ const services=new Map();
+ for(const l of st.laws||[]){
+  const p=proceduralService(st,l);
+  if(p?.savings)services.set(p.sector+'/'+p.key,p.savings);
+ }
+ return Array.from(services.values()).reduce((a,b)=>a+b,0);
+}
+function proceduralServiceMarkup(p){
+ const button=p.live&&!p.funded&&agendaExecutive()?'<button class="btn-top" onclick="reviewLawService(\''+p.sector+'\',\''+p.key+'\')">Shqyrto financimin</button>':'';
+ return '<section class="law-results"><strong>'+catalogEscape(p.label)+'</strong><p>Pas zbatimit dhe financimit shtesë, procedurat e përbashkëta ulin shpenzimet operative deri në 5% të kostos publike të shërbimit. Zbritja zbatohet një herë për shërbim.</p><p>Kursim i mundshëm këtë javë · '+Math.round(p.savings*1e9).toLocaleString('sq-AL')+' €</p>'+button+'</section>';
+}
